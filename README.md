@@ -11,21 +11,23 @@ Only Docker is needed on the host.
 ```bash
 docker volume create brain-training-androind_gradle-cache   # once per machine: the Gradle cache, shared with sibling projects
 make image                       # build the toolchain image once
-make test                        # unit tests and lint
-make build                       # debug APKs in android/app/build/outputs/apk/{offline,sync}/debug/
-make dev                         # dev APK in dist/ ("<name> Dev", id <APP_ID>.dev: installs next to the real app, separate data)
-make install-dev                 # install it (dev-sync / install-dev-sync for the sync flavour)
-make release                     # signed release APKs (needs android/keystore.properties)
+make check                       # unit tests (both flavours) and lint
+make dev                         # dev APKs of both flavours in dist/ ("<name> Dev", id <APP_ID>.dev: installs next to the real app, separate data)
+                                 # dev-offline / dev-sync for one; versionName <version>-YYYYMMDDHHmm, versionCode yyMMddHH
+make install-dev                 # install it (install-dev-sync for the sync flavour; both flavours share the dev id)
+make release                     # signed APKs and AABs (needs signing, see below)
 make adb-connect HOST=<phone-ip>:<port>   # wireless debugging (Android 11+), then:
-make install
+make install                     # offline debug build under the real app id
 make server-test                 # sync server tests on H2 (PostgreSQL mode)
 make stack-test                  # the same tests on the compose PostgreSQL
 make server-up                   # build and start the sync server and its database
 make server-down                 # stop them
+make help                        # every target
 ```
 
 `docker-compose.yml` declares the Gradle cache as an external volume so that several projects can share it; Docker
 refuses to start the `dev` service until the volume exists, hence the first line (CI does the same).
+`make <target> RUN=` runs Gradle on the host instead of in Docker (used by the release workflow).
 
 The app asks for the camera only when you scan a barcode, take a product photo or photograph a receipt, and the default **offline** build has no internet permission at all. Receipts are read on the phone (photo or PDF), reviewed by you before anything is saved, and feed a spending history by month and store.
 
@@ -49,7 +51,60 @@ server/    the sync server
 shared/    the sync wire format used by both
 ```
 
-Brand parameters (`APP_NAME`, `APP_ID`, ...) are optional; see `AGENTS.md`.
+## App parameters
+
+The name, id and URL are build parameters. Precedence: `-P` Gradle property, then environment variable, then the
+tracked `android/app.properties`, then the default in `android/app/build.gradle.kts`.
+
+| Parameter | `android/app.properties` |
+|---|---|
+| `APP_NAME` | `Price Tracker` |
+| `APP_ID` | `io.github.desvelao.pricetracker` |
+| `APP_URL` | `https://github.com/Desvelao/pricetracker` |
+| `APP_VERSION_NAME` / `APP_VERSION_CODE` | not set (the release workflow sets them; defaults `0.1.0` / `1`) |
+
+```bash
+APP_NAME="My App" APP_ID=com.example.myapp make dev
+```
+
+`make dev`, `make install-dev` and `make install` set their own version: `<version>-<stamp>`, where the version is
+`APP_VERSION_NAME` or else the latest release in `CHANGELOG.md`. The version code comes from the stamp, so
+`APP_VERSION_CODE` is ignored.
+
+## Release signing
+
+Create a keystore inside the container (kept out of git) and `android/keystore.properties`. Skip this if you already
+have `android/release.jks`: **never overwrite it**, or you cannot update an installed app.
+
+```bash
+docker compose run --rm dev bash -c '
+  test ! -e release.jks || { echo "release.jks already exists"; exit 1; }
+  PW=$(head -c 24 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 24)
+  keytool -genkeypair -keystore release.jks -alias release -keyalg RSA -keysize 4096 -validity 10000 \
+    -dname "CN=Release" -storepass "$PW" -keypass "$PW"
+  printf "storeFile=release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n" "$PW" "$PW" > keystore.properties'
+```
+
+Or pass `SIGNING_KEYSTORE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` as environment
+variables. A release build without signing details fails on purpose. Back up the keystore.
+
+## Releases
+
+`.github/workflows/release.yml` tests, signs and builds both flavours on GitHub and publishes a GitHub Release.
+
+1. Add repository secrets: `SIGNING_KEYSTORE_BASE64` (`base64 -w0 android/release.jks`), `SIGNING_STORE_PASSWORD`,
+   `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
+2. Move the `Unreleased` entries in `CHANGELOG.md` under a new `## [x.y.z] - date` heading.
+3. Tag and push: `git tag v1.2.3 && git push origin v1.2.3`. Pre-release tags (`v1.2.3-rc.1`, `-beta.N`, `-alpha.N`)
+   create a GitHub pre-release.
+
+Release tags use `versionCode = major*10000 + minor*100 + patch` and `versionName` `1.2.3+<sha>`. A local
+`make release` builds version `0.1.0` with code `1` unless you pass both, for example
+`APP_VERSION_NAME=0.1.0 APP_VERSION_CODE=100 make release`.
+
+**Updating from a build made before 2026-11-28** (version code `20261114`): Android refuses the smaller code. Once,
+export a backup in the app (keep receipt photos ticked), uninstall, install the new release, import the backup and set
+up sync again if you used it.
 
 ## License
 

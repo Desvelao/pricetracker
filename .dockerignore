@@ -8,5 +8,5 @@
 **/.kotlin
 **/*.jks
 **/keystore.properties
-**/brand.properties
+**/app.properties
 **/local.properties

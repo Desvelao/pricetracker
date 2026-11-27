@@ -7,14 +7,14 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// Brand parameters: -P gradle property > environment variable > brand.properties > neutral default.
-val brandFile = Properties().apply {
-    rootProject.file("brand.properties").takeIf { it.exists() }?.reader()?.use { load(it) }
+// App parameters: -P gradle property > environment variable > app.properties > neutral default.
+val appFile = Properties().apply {
+    rootProject.file("app.properties").takeIf { it.exists() }?.reader()?.use { load(it) }
 }
-fun brand(key: String, default: String): String =
+fun appParam(key: String, default: String): String =
     (findProperty(key) as String?)
         ?: System.getenv(key)?.takeIf { it.isNotBlank() }
-        ?: brandFile.getProperty(key)
+        ?: appFile.getProperty(key)
         ?: default
 
 // Release signing: environment variables > keystore.properties (git-ignored) > unsigned.
@@ -30,14 +30,14 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = brand("APP_ID", "app.example.pricetracker")
+        applicationId = appParam("APP_ID", "app.example.pricetracker")
         minSdk = 26
         targetSdk = 37
-        versionCode = brand("APP_VERSION_CODE", "1").toInt()
-        versionName = brand("APP_VERSION_NAME", "0.1.0")
-        resValue("string", "app_name", brand("APP_NAME", "Price Tracker"))
+        versionCode = appParam("APP_VERSION_CODE", "1").toInt()
+        versionName = appParam("APP_VERSION_NAME", "0.1.0")
+        resValue("string", "app_name", appParam("APP_NAME", "Price Tracker"))
         // Shown in Settings > About. Blank hides the link. Only http(s) URLs are opened by the app.
-        buildConfigField("String", "APP_URL", "\"" + brand("APP_URL", "").replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
+        buildConfigField("String", "APP_URL", "\"" + appParam("APP_URL", "").replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
     }
 
     signingConfigs {
@@ -63,9 +63,9 @@ android {
     buildTypes {
         // Opt-in dev build (make dev / install-dev): DEV_BUILD=true installs next to the real app with its own name and data.
         debug {
-            if (brand("DEV_BUILD", "false").toBoolean()) {
+            if (appParam("DEV_BUILD", "false").toBoolean()) {
                 applicationIdSuffix = ".dev"
-                resValue("string", "app_name", brand("APP_NAME", "Price Tracker") + " Dev")
+                resValue("string", "app_name", appParam("APP_NAME", "Price Tracker") + " Dev")
             }
         }
         release {

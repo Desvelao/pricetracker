@@ -29,30 +29,39 @@ merge tool, search, filters and bulk actions on lists and products, and optional
 2. **Docker-only toolchain.** Never ask the user to install Java, Gradle or the SDK. Everything runs through
    `docker compose run --rm dev ...` (or `make`).
 3. **Native only.** No cross-platform framework, no WebView.
-4. **Never commit secrets:** `*.jks`, `keystore.properties`, `brand.properties` are git-ignored. Commit or push only
+4. **Never commit secrets:** `*.jks` and `keystore.properties` are git-ignored. Commit or push only
    when asked.
-5. **Data safety.** Any schema change needs a version bump and a real `Migration`. Never use destructive migration.
+5. **Changelog.** Every user-visible change adds a line under `[Unreleased]` in `CHANGELOG.md`. When a release is
+   tagged, its entries move to a `## [x.y.z] - date` heading and `[Unreleased]` starts empty. The release workflow
+   builds on GitHub's runner, not in Docker; the Docker-only rule is about the user's host.
+6. **Data safety.** Any schema change needs a version bump and a real `Migration`. Never use destructive migration.
    The exported schema in `android/core/data/schemas/` is committed. (History was squashed to v1 on 2026-11-14.)
 
 ## Commands
 
 ```bash
-docker compose build
-docker compose run --rm dev ./gradlew :core:domain:test testDebugUnitTest testOfflineDebugUnitTest testSyncDebugUnitTest lint assembleDebug   # the standard check (= make test + build)
-docker compose run --rm dev ./gradlew installOfflineDebug   # or installSyncDebug; needs a device (adb connect) or emulator
-docker compose run --rm dev ./gradlew -PDEV_BUILD=true assembleOfflineDebug   # dev build (make dev / install-dev): id <APP_ID>.dev, name "<APP_NAME> Dev", side by side with the real app; debug only
-docker compose run --rm dev ./gradlew assembleOfflineRelease assembleSyncRelease   # make release; needs android/keystore.properties
+make image                       # once, and after Dockerfile changes
+make check                       # the standard check: unit tests (both flavours) and lint
+docker compose run --rm dev ./gradlew assembleDebug   # also part of "done" (make build)
+make dev                         # both dev APKs into dist/ (dev-offline / dev-sync for one): id <APP_ID>.dev, name "<APP_NAME> Dev",
+                                 # versionName <version>-YYYYMMDDHHmm, versionCode yyMMddHH; debug only
+make install-dev                 # needs a device (adb connect) or emulator; install-dev-sync / install too
+make release                     # signed APKs and AABs; needs android/keystore.properties
+make check-manifests             # after dependency changes
 docker compose run --rm server-dev ./gradlew test        # sync server tests (make server-test; make stack-test uses PostgreSQL)
 ```
 
-A change is done when tests pass and `lint` reports **0 errors**. `testDebugUnitTest` alone skips the app module (it has flavours), so name
+`RUN` defaults to the Docker wrapper; the release workflow calls `make check RUN=`, `make check-manifests RUN=` and
+`make release RUN=`. Keep the Makefile and `.github/workflows/release.yml` in sync.
+
+A change is done when tests pass, `lint` reports **0 errors** and the debug builds still build. `testDebugUnitTest` alone skips the app module (it has flavours), so name
 `testOfflineDebugUnitTest testSyncDebugUnitTest` too. The docker-compose volume `gradle-cache` is shared
 with the brain-training and habit-tracker projects (external volume `brain-training-androind_gradle-cache`).
 
 ## Layout
 
 The repo has two parts: `android/` (the app, its own Gradle build and Docker toolchain; every `./gradlew` command runs
-there through the `dev` service, `brand.properties` and `keystore.properties` live there) and `server/` (sync server,
+there through the `dev` service, `app.properties` and `keystore.properties` live there) and `server/` (sync server,
 Phase 5). Paths below are relative to `android/`.
 
 ```
@@ -264,8 +273,11 @@ shared/protocol/  the sync wire types (kotlinx.serialization), a Gradle module i
   `date MMDDhhmmYYYY.ss`. Restore `auto_time 1` afterwards, and delete any record you made while the clock was
   moved (it keeps its future date). `adb exec-out screencap` output can start with the `date` text; strip it.
 
-## Brand parameters
+## App parameters
 
-`APP_NAME`, `APP_ID`, `APP_VERSION_NAME`, `APP_VERSION_CODE`, `APP_URL` (shown in Settings > About; blank hides it) come from a `-P` property, an environment variable, an
-untracked `brand.properties`, then the default (`app.example.pricetracker`, "Price Tracker"). Signing uses
-`SIGNING_KEYSTORE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` or `keystore.properties`.
+`APP_NAME`, `APP_ID`, `APP_URL` (shown in Settings > About; blank hides it), `APP_VERSION_NAME`, `APP_VERSION_CODE`
+come from, in order: a `-P` Gradle property, an environment variable, the tracked `android/app.properties` (holds
+`APP_NAME`, `APP_ID`, `APP_URL` only; the versions are set by the release workflow, and by the Makefile's debug dev and
+install targets), then the default in `android/app/build.gradle.kts`. Signing uses `SIGNING_KEYSTORE`,
+`SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` or `keystore.properties`. Release version codes
+are `major*10000 + minor*100 + patch`; builds made before 2026-11-28 used `20261114`, so they cannot be updated in place.

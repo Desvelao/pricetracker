@@ -5,7 +5,6 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
-brand.properties
 .idea/
 *.iml
 .env
