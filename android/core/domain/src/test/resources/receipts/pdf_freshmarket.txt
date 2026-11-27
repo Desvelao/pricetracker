@@ -1,0 +1,9 @@
+FRESH MARKET
+Order 88231 - 14 Nov 2026
+Item Qty Price Total
+Oat Drink 1L 2 1,45 2,90
+Pasta Penne 500g 1 1,05 1,05
+Tomatoes Cherry 250g 1 2,20 2,20
+Delivery fee 3,00
+Total 9,15
+Paid with card

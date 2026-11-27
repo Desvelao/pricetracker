@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_title">Sincronización</string>
+    <string name="sync_setup">Configurar la sincronización</string>
+    <string name="sync_setup_hint">Comparte precios entre teléfonos mediante un servidor propio. No se envía nada hasta que lo configures.</string>
+    <string name="sync_server">Servidor</string>
+    <string name="sync_space">Espacio</string>
+    <string name="sync_space_hint">Con quién compartes</string>
+    <string name="sync_now">Sincronizar ahora</string>
+    <string name="sync_never">Aún sin sincronizar</string>
+    <string name="sync_last">Última sincronización: %1$s</string>
+    <string name="sync_failed">Falló la última sincronización: %1$s</string>
+    <string name="sync_syncing">Sincronizando…</string>
+    <string name="sync_result">Enviados %1$d, recibidos %2$d</string>
+    <string name="sync_rejected">El servidor rechazó %1$d filas por no ser válidas y no se compartieron.</string>
+    <string name="sync_sign_out">Cerrar sesión</string>
+    <string name="sync_sign_out_title">¿Cerrar sesión en el servidor?</string>
+    <string name="sync_sign_out_text">La sincronización se detiene. Tus datos se quedan en este teléfono y en el servidor.</string>
+    <string name="sync_server_address">Dirección del servidor</string>
+    <string name="sync_server_hint">https://prices.example.com</string>
+    <string name="sync_username">Usuario</string>
+    <string name="sync_password">Contraseña</string>
+    <string name="sync_invite_optional">Código de invitación (solo para unirte con una cuenta nueva)</string>
+    <string name="sync_sign_in">Iniciar sesión</string>
+    <string name="sync_register">Crear cuenta</string>
+    <string name="sync_new_space">Nuevo espacio</string>
+    <string name="sync_join_space">Unirse con un código</string>
+    <string name="sync_invite_someone">Invitar a alguien</string>
+    <string name="sync_space_name">Nombre del espacio</string>
+    <string name="sync_invite_code">Código de invitación</string>
+    <string name="sync_invite_text">Dale este código a la persona. Funciona una sola vez y caduca el %1$s.</string>
+    <string name="sync_switch_title">¿Sincronizar con %1$s?</string>
+    <string name="sync_switch_text">Los precios y listas de este teléfono se envían a este espacio y los datos del espacio se combinan aquí. No se elimina nada.</string>
+    <string name="sync_choose_space">Elige un espacio</string>
+    <string name="sync_default_space">Privado</string>
+    <string name="sync_role_owner">propietario</string>
+    <string name="sync_role_member">miembro</string>
+
+    <string name="sync_err_address">Dirección no válida</string>
+    <string name="sync_err_https">La dirección del servidor debe empezar por https://</string>
+    <string name="sync_err_invalid">Datos no válidos</string>
+    <string name="sync_err_server">Error del servidor</string>
+    <string name="sync_err_unreachable">No se puede conectar con el servidor</string>
+    <string name="sync_err_other">Algo salió mal</string>
+</resources>

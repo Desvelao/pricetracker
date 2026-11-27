@@ -1,0 +1,12 @@
+# The server image is built from the repo root (server/Dockerfile) and needs only server/ and shared/.
+# Keep everything else, build outputs and secrets out of the build context.
+*
+!server
+!shared
+**/build
+**/.gradle
+**/.kotlin
+**/*.jks
+**/keystore.properties
+**/brand.properties
+**/local.properties

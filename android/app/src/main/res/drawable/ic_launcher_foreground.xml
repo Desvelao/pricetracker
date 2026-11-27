@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!--
+        A price tag with a "lowest price" badge (a down arrow in a circle).
+        The gap around the badge and the arrow are cut out (transparent), not painted,
+        so this drawable also works as the monochrome (themed) layer, which only uses alpha.
+    -->
+    <group>
+        <!-- Everything except a circle of radius 14 around the badge (the rect is clockwise and
+             the circle counter-clockwise, so the circle is a hole under the non-zero rule). -->
+        <clip-path android:pathData="M0,0 H108 V108 H0 Z M56,70 A14,14 0 1,0 84,70 A14,14 0 1,0 56,70 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M30,36 L52,36 L74,58 L58,74 L36,52 L30,46 Z M41,45 A4,4 0 1,0 41.01,45 Z" />
+    </group>
+    <!-- The badge: an amber circle with a down arrow cut out of it. -->
+    <path
+        android:fillColor="#FFF59E0B"
+        android:fillType="evenOdd"
+        android:pathData="M58.5,70 A11.5,11.5 0 1,0 81.5,70 A11.5,11.5 0 1,0 58.5,70 Z M68.4,63.5 H71.6 V71.1 L73.9,68.8 L76.2,71.1 L70,77.3 L63.8,71.1 L66.1,68.8 L68.4,71.1 Z" />
+</vector>

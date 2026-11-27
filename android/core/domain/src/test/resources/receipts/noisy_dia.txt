@@ -1,0 +1,11 @@
+SUPER DIA  S.A
+CIF A-12345678
+Fecha 3/11/26   10:05
+-----------------------------
+LECHE SEMI 1L          0 ,79
+|  PAN MOLDE   1 , 35
+2 x REFRESCO COLA   0,59 1,18
+~~
+  QUESO FRESCO..........1,45
+DESCUENTO CUPON       -0,45
+TOTAL            4,32

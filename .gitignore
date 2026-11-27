@@ -1,0 +1,33 @@
+build/
+.gradle/
+.kotlin/
+local.properties
+*.jks
+*.keystore
+keystore.properties
+brand.properties
+.idea/
+*.iml
+.env
+dist/
+
+# Added by git-repo-prep
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.tfstate*
+*.log
+*.hprof
+*.apk
+*.aab
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.claude/settings.local.json
+# Local backlog
+tasks.csv

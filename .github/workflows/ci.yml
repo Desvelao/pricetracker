@@ -1,0 +1,28 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # docker-compose.yml declares the Gradle cache as an external volume (shared with another project locally).
+      - name: Create the Gradle cache volume
+        run: docker volume create brain-training-androind_gradle-cache
+      - name: Build the toolchain image
+        run: docker compose build
+      - name: Build, test, lint
+        run: docker compose run --rm -e UID=$(id -u) dev ./gradlew :core:domain:test testDebugUnitTest testOfflineDebugUnitTest testSyncDebugUnitTest lint assembleDebug --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apks
+          path: android/app/build/outputs/apk/*/debug/*.apk
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker volume create brain-training-androind_gradle-cache
+      - run: docker compose build dev
+      - name: Server tests
+        run: docker compose run --rm -e UID=$(id -u) server-dev ./gradlew test --console=plain
+      - name: Build the server image
+        run: docker compose build server

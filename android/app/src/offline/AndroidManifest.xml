@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The offline flavour never needs the network. ML Kit (bundled barcode model) and its telemetry library declare
+         INTERNET through the manifest merge, so it is removed here: the merged manifest must not have it. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+</manifest>

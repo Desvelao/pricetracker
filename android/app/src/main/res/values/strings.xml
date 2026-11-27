@@ -1,0 +1,817 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app_name comes from the APP_NAME brand parameter (resValue in app/build.gradle.kts). -->
+<resources>
+    <!-- Tabs -->
+    <string name="tab_products">Products</string>
+    <string name="tab_lists">Lists</string>
+    <string name="tab_stores">Stores</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="clear">Clear</string>
+    <string name="confirm">Confirm</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="name">Name</string>
+    <string name="notes">Notes</string>
+    <string name="stale">stale</string>
+    <string name="offer">offer</string>
+    <string name="age_today">today</string>
+    <plurals name="age_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="error_name">Enter a name</string>
+    <string name="error_price">Enter a price greater than zero</string>
+    <string name="error_invalid_value">Not a valid value</string>
+    <string name="error_pick_product_store">Pick a product and a store</string>
+
+    <!-- Products -->
+    <string name="search_products">Search products</string>
+    <string name="filter_any">Any</string>
+    <string name="filter_store_any">Store: any</string>
+    <string name="filter_category_any">Category: any</string>
+    <string name="sort_prefix">Sort: %1$s</string>
+    <string name="sort_cheapest">cheapest</string>
+    <string name="sort_name">name</string>
+    <string name="sort_recent">recent</string>
+    <string name="products_empty">No products yet. Add one, then record what it costs at each store.</string>
+    <string name="no_matches">No products match.</string>
+    <string name="no_price_yet">No price yet</string>
+    <string name="add_product">Product</string>
+    <string name="new_product">New product</string>
+    <string name="edit_product">Edit product</string>
+    <string name="delete_product">Delete product</string>
+    <string name="delete_product_title">Delete %1$s?</string>
+    <string name="quick_add_price_for">Add a price for %1$s</string>
+    <string name="trend_up">↑ %1$d%% in 30 days</string>
+    <string name="trend_down">↓ %1$d%% in 30 days</string>
+    <string name="trend_flat">→ steady</string>
+    <string name="brand">Brand</string>
+    <string name="category">Category</string>
+    <string name="pack_size">Package size</string>
+    <string name="pack_unit">Unit</string>
+    <string name="pack_unit_hint">g, kg, ml, L, unit</string>
+    <plurals name="delete_affects_records">
+        <item quantity="one">%d price record will be hidden.</item>
+        <item quantity="other">%d price records will be hidden.</item>
+    </plurals>
+
+    <!-- Product detail -->
+    <string name="lowest_current_price">Lowest current price</string>
+    <string name="prices_by_store">Prices by store</string>
+    <string name="history">History</string>
+    <string name="records">Records</string>
+    <string name="unit_price">%1$s / %2$s</string>
+
+    <!-- Add price -->
+    <string name="add_price">Add price</string>
+    <string name="edit_price">Edit price</string>
+    <string name="delete_price">Delete price</string>
+    <string name="save_price">Save price</string>
+    <string name="product">Product</string>
+    <string name="store">Store</string>
+    <string name="date">Date</string>
+    <string name="price_with_currency">Price (%1$s)</string>
+    <string name="pack_size_override">Pack size</string>
+    <string name="offer_price">Offer price</string>
+    <string name="offer_hint">Counts until its end date</string>
+    <string name="offer_until">Offer until %1$s</string>
+    <string name="offer_no_end">No end date</string>
+    <string name="set_end_date">Set end date</string>
+
+    <!-- Stores -->
+    <string name="add_store">Store</string>
+    <string name="new_store">New store</string>
+    <string name="edit_store">Edit store</string>
+    <string name="delete_store">Delete store</string>
+    <string name="delete_store_title">Delete %1$s?</string>
+    <string name="stores_empty">No stores yet. Add the shops you buy from.</string>
+    <plurals name="products_count">
+        <item quantity="one">%d product</item>
+        <item quantity="other">%d products</item>
+    </plurals>
+    <string name="never_updated">no prices yet</string>
+    <string name="updated_ago">updated %1$s</string>
+    <string name="store_no_products">No prices recorded at this store yet.</string>
+    <string name="cheapest_here">Cheapest here</string>
+    <string name="beaten_by">Cheaper at %1$s (%2$s)</string>
+
+    <!-- Lists -->
+    <string name="add_list">List</string>
+    <string name="lists_empty">No lists yet. Create one to see where to buy each item.</string>
+    <string name="list_actions">List actions</string>
+    <string name="delete_list_title">Delete %1$s?</string>
+    <plurals name="items_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="unpriced_count">
+        <item quantity="one">%d without price</item>
+        <item quantity="other">%d without price</item>
+    </plurals>
+    <string name="estimated_total">best split %1$s</string>
+    <plurals name="best_split_stores">
+        <item quantity="one">Best split · %d store</item>
+        <item quantity="other">Best split · %d stores</item>
+    </plurals>
+    <string name="saving_summary">Cheapest single store: %1$s, %2$s. Splitting saves %3$s.</string>
+    <string name="totals_use_stale">Some prices are stale.</string>
+    <string name="list_empty">This list is empty.</string>
+    <string name="finish_shopping">Finish</string>
+    <string name="quantity_label">Quantity</string>
+    <string name="resume_shopping">Shopping at %1$s · %2$s · %3$d of %4$d</string>
+    <string name="resume_shopping_end">End shopping</string>
+    <string name="add_item">Add item</string>
+    <string name="create_named">Create “%1$s”</string>
+    <string name="remove_item_named">Remove %1$s</string>
+    <string name="include_item_named">Include %1$s</string>
+    <string name="item_skipped">Skipped this time</string>
+    <string name="unpriced_item">No price anywhere · not in totals</string>
+    <string name="each_price">%1$s each</string>
+    <string name="single_store_totals">One store for everything</string>
+    <string name="all_priced">all %1$d priced</string>
+    <string name="n_of_m_priced">%1$d of %2$d items priced</string>
+    <string name="partial_total">%1$s partial</string>
+    <string name="start_shopping">Start shopping mode</string>
+    <string name="shopping_needs_store">Add a store first (Stores tab) to start shopping mode.</string>
+    <string name="shopping_all_skipped">All items are skipped.</string>
+    <string name="which_store">Which store are you in?</string>
+
+    <!-- Shopping mode -->
+    <string name="at_store">At %1$s</string>
+    <string name="shopping_ticked_total">Ticked total: %1$s</string>
+    <string name="shopping_progress">%1$d of %2$d ticked · expected %3$s</string>
+    <string name="expected_each">Expected %1$s each</string>
+    <string name="no_price_here">No price here yet</string>
+    <string name="cheaper_at">Cheaper at %1$s (%2$s)</string>
+    <string name="shopping_price_hint">A different price saves a new record for this store.</string>
+
+    <!-- Settings -->
+    <string name="currency">Currency</string>
+    <string name="currency_hint">One per installation (3-letter code)</string>
+    <string name="stale_after">Stale after</string>
+    <string name="stale_hint">Prices older than this are flagged</string>
+    <string name="days_value">%1$d days</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="backup">Backup and export</string>
+    <string name="export_backup">Export backup</string>
+    <string name="last_backup">Last: %1$s</string>
+    <string name="never_backed_up">Save a ZIP file. Never backed up.</string>
+    <string name="import_backup">Import backup</string>
+    <string name="import_hint">Merge with this phone, or replace everything</string>
+    <string name="import_how">Import this backup</string>
+    <string name="import_summary">%1$d products, %2$d stores, %3$d prices. Merge keeps both sets (the newer edit wins). Replace erases the data on this phone first.</string>
+    <string name="merge">Merge</string>
+    <string name="replace_all">Replace everything</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="import_merged">Backup merged.</string>
+    <string name="import_replaced">Backup restored.</string>
+    <string name="backup_failed">Could not complete the backup: %1$s</string>
+
+    <!-- Phase 3: favourites, tags, stale review, unit prices -->
+    <string name="scan_barcode">Scan a barcode</string>
+    <string name="filter_favourites">Favourites</string>
+    <string name="filter_tag_any">Tag: any</string>
+    <string name="filter_tag_value">Tag: %1$s</string>
+    <string name="favourite">Favourite</string>
+    <string name="favourite_hint">Shown with the Favourites filter</string>
+    <string name="add_to_favourites">Add to favourites</string>
+    <string name="remove_from_favourites">Remove from favourites</string>
+    <plurals name="stale_banner">
+        <item quantity="one">%d price needs re-checking</item>
+        <item quantity="other">%d prices need re-checking</item>
+    </plurals>
+    <string name="review_action">Review ›</string>
+    <string name="recheck_prices">Re-check prices</string>
+    <plurals name="stale_intro">
+        <item quantity="one">%1$d price is older than %2$d days, oldest first. Confirm it when you see it again, or enter the new one.</item>
+        <item quantity="other">%1$d prices are older than %2$d days, oldest first. Confirm one when you see it again, or enter the new one.</item>
+    </plurals>
+    <string name="still_price">Still %1$s</string>
+    <string name="new_price">New price</string>
+    <string name="all_fresh">All prices are fresh</string>
+    <string name="all_fresh_hint">Nothing is older than %1$d days. You can change the limit in Settings.</string>
+    <string name="sort_by_price">Price</string>
+    <string name="sort_by_unit_price">Unit price</string>
+    <string name="pack_override">pack %1$s</string>
+    <string name="best_per_unit">best per %1$s</string>
+    <string name="unit_vs_pack_hint">The cheapest pack is not the cheapest per unit. The headline stays the lowest pack price.</string>
+
+    <!-- Phase 3: product form -->
+    <string name="photo_of">Photo of %1$s</string>
+    <string name="take_photo">Take photo</string>
+    <string name="choose_photo">Choose</string>
+    <string name="remove_photo">Remove</string>
+    <string name="tags">Tags</string>
+    <string name="add_tag">Add a tag</string>
+    <string name="remove_tag">Remove tag %1$s</string>
+    <string name="add">Add</string>
+    <string name="barcodes">Barcodes</string>
+    <string name="barcode">Barcode</string>
+    <string name="type_code">Type a code</string>
+    <string name="scan">Scan</string>
+    <string name="remove_barcode">Remove barcode %1$s</string>
+    <string name="barcode_conflict">%1$s is already used by %2$s. Saving moves it to this product.</string>
+
+    <!-- Phase 3: scanner -->
+    <string name="scan_hint">Point the camera at the barcode</string>
+    <string name="camera_needed">The camera is needed to scan</string>
+    <string name="camera_explain">The camera is only used while this screen is open. Nothing is recorded or sent anywhere.</string>
+    <string name="allow_camera">Allow camera</string>
+    <string name="open_app_settings">Open app settings</string>
+    <string name="type_code_instead">Type the code instead</string>
+    <string name="close_scanner">Close scanner</string>
+    <string name="torch_on">Torch on</string>
+    <string name="torch_off">Torch off</string>
+    <string name="scanned_label">Scanned</string>
+    <string name="code_not_found">No product uses this code yet.</string>
+    <string name="create_with_code">Create a product with this code</string>
+    <string name="add_to_existing">Add it to an existing product</string>
+    <string name="scan_again">Scan again</string>
+
+    <!-- Phase 3: lists -->
+    <string name="two_store_plan">Two-store plan</string>
+    <string name="plan_saves">Saves %1$s against shopping only at %2$s</string>
+    <string name="plan_same_as_split">Same price as the best split.</string>
+    <string name="plan_extra">%1$s more than the best split.</string>
+    <plurals name="plan_extra_fewer">
+        <item quantity="one">%1$s more than the best split, with %2$d stop fewer.</item>
+        <item quantity="other">%1$s more than the best split, with %2$d stops fewer.</item>
+    </plurals>
+    <string name="show_items">Show items</string>
+    <string name="hide_items">Hide items</string>
+    <string name="group_none">none</string>
+    <string name="group_category">category</string>
+    <string name="group_tag">tag</string>
+    <string name="no_category">No category</string>
+    <string name="no_tag">No tag</string>
+
+    <!-- Lists and products: search, filters and bulk actions -->
+    <string name="list_search_hint">Search this list</string>
+    <string name="filter_show">Show: %1$s</string>
+    <string name="status_all">all items</string>
+    <string name="status_included">included</string>
+    <string name="status_skipped">skipped</string>
+    <string name="status_unpriced">no price</string>
+    <string name="list_no_matches">No items match</string>
+    <string name="clear_filters">Clear filters</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="select_all">Select all</string>
+    <string name="leave_selection">Leave selection</string>
+    <string name="apply">Apply</string>
+    <string name="bulk_skip">Skip</string>
+    <string name="bulk_include">Include</string>
+    <string name="bulk_remove">Remove</string>
+    <plurals name="bulk_remove_items_title">
+        <item quantity="one">Remove %d item?</item>
+        <item quantity="other">Remove %d items?</item>
+    </plurals>
+    <string name="bulk_remove_items_body">They are taken off this list. The products stay in your catalogue with their prices.</string>
+    <plurals name="bulk_tags_title">
+        <item quantity="one">Tags for %d product</item>
+        <item quantity="other">Tags for %d products</item>
+    </plurals>
+    <string name="bulk_tags_add">Add tags</string>
+    <string name="bulk_tags_remove">Remove tags</string>
+    <string name="bulk_tags_add_hint">Adds these tags to every selected product. Their other tags stay.</string>
+    <string name="bulk_tags_remove_hint">Removes these tags from every selected product.</string>
+    <string name="bulk_tags_none_to_remove">The selected products have no tags.</string>
+    <plurals name="bulk_category_title">
+        <item quantity="one">Category for %d product</item>
+        <item quantity="other">Category for %d products</item>
+    </plurals>
+    <string name="bulk_category_hint">Replaces the category of every selected product.</string>
+    <string name="clear_category">Clear category</string>
+    <plurals name="bulk_delete_products_title">
+        <item quantity="one">Delete %d product?</item>
+        <item quantity="other">Delete %d products?</item>
+    </plurals>
+    <string name="bulk_delete_products_hint">Shopping lists no longer count them.</string>
+
+    <!-- Phase 3: CSV -->
+    <string name="export_csv">Export prices as CSV</string>
+    <string name="export_csv_hint">Every price record, for a spreadsheet</string>
+    <string name="csv_saved">CSV saved: %1$d price records from %2$d products. Numbers use a decimal point and dates look like 2026-11-14, whatever the phone\'s language is.</string>
+
+    <!-- Phase 4: receipts -->
+    <string name="receipt">Receipt</string>
+    <string name="scan_receipt">Scan a receipt</string>
+    <string name="receipt_on_device">The text is read on this phone. Nothing is sent anywhere.</string>
+    <string name="take_receipt_photo">Take a photo</string>
+    <string name="take_receipt_photo_hint">Lay the receipt flat, in good light</string>
+    <string name="choose_receipt_image">Choose an image</string>
+    <string name="choose_receipt_image_hint">A photo from your gallery</string>
+    <string name="import_receipt_pdf">Import a PDF</string>
+    <string name="import_receipt_pdf_hint">An e-receipt from a shop or an email</string>
+    <string name="reading_receipt_title">Reading receipt</string>
+    <string name="reading_receipt">Reading the receipt…</string>
+    <string name="reading_receipt_hint">This takes a few seconds. A PDF with several pages takes a little longer.</string>
+    <string name="no_receipt_text">No text found</string>
+    <string name="no_receipt_text_hint">No item lines could be read: the photo is too dark or blurry, or it is not a receipt.</string>
+    <string name="receipt_read_failed">The file could not be read: %1$s</string>
+    <string name="receipt_read_password">This PDF is password protected. Remove the password and try again.</string>
+    <string name="receipt_read_damaged">The file is damaged or is not a supported image or PDF.</string>
+    <string name="receipt_pages_skipped">%1$d more page(s) of this PDF were not read, so some items may be missing. Add them by hand below.</string>
+    <string name="receipt_photo_tips">• Lay the receipt flat\n• Fill the frame, text running upright\n• Use daylight, no shadow across the paper</string>
+    <string name="take_another_photo">Take another photo</string>
+    <string name="choose_different_image">Choose a different image</string>
+
+    <string name="review_receipt">Review receipt</string>
+    <string name="remembered_from_earlier">Remembered from earlier receipts</string>
+    <string name="lines_matched">%1$d of %2$d lines matched</string>
+    <string name="receipt_says_store">The receipt says “%1$s”. Choose the matching store or create it.</string>
+    <string name="receipt_total_with_currency">Receipt total (%1$s)</string>
+    <string name="check_no_total">No total was read. The lines add up to %1$s; enter the total above to check them.</string>
+    <string name="check_adds_up">The lines add up to the total.</string>
+    <string name="check_less">The lines add up to %1$s, %2$s less than the total. A line may be misread or missing.</string>
+    <string name="check_more">The lines add up to %1$s, %2$s more than the total. A line may be misread or a discount missed.</string>
+    <string name="receipt_lines">Lines</string>
+    <string name="replace_ticked_trip">Replace the shopping you ticked</string>
+    <string name="replace_ticked_trip_hint">At %1$s today: %2$s. This receipt counts instead, so spending is not doubled.</string>
+    <string name="save_needs_store">Choose a store to save</string>
+    <plurals name="save_needs_product">
+        <item quantity="one">Save · %d line still needs a product</item>
+        <item quantity="other">Save · %d lines still need a product</item>
+    </plurals>
+    <string name="save_nothing_to_save">Nothing to save: every line is skipped</string>
+    <string name="save_receipt_hint">Saving adds the prices and a purchase of %1$s, and remembers the matches for next time.</string>
+    <string name="receipt_duplicate_title">This receipt looks saved already</string>
+    <string name="receipt_duplicate_body">A receipt from %1$s on %2$s with the same total (%3$s) is already in your purchases. Saving it again would count it twice.</string>
+    <string name="save_anyway">Save anyway</string>
+    <string name="view_it">View it</string>
+    <string name="discard_receipt_title">Discard this receipt?</string>
+    <string name="discard_receipt_body">Nothing has been saved yet. The scan is lost.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_reviewing">Keep reviewing</string>
+    <string name="receipt_save_failed">The receipt could not be saved: %1$s</string>
+    <string name="badge_remembered">remembered</string>
+    <string name="badge_by_weight">sold by weight</string>
+    <string name="badge_new_product">new product</string>
+    <string name="new_product_named">New: %1$s</string>
+    <string name="needs_a_product">Needs a product</string>
+    <string name="skipped_not_saved">Skipped: not saved</string>
+    <string name="line_discount_offer">Discount −%1$s. Saved as an offer price of %2$s.</string>
+    <string name="line_discount">Discount −%1$s. The price saved stays the full price.</string>
+    <string name="line_weighed">%1$s %2$s × %3$s/%4$s</string>
+    <string name="line_qty_price">%1$s × %2$s</string>
+    <string name="looks_like">Looks like:</string>
+    <string name="undo">Undo</string>
+    <string name="choose_a_product">Choose a product</string>
+    <string name="change">Change</string>
+    <string name="skip">Skip</string>
+    <string name="edit_line">Edit line</string>
+    <string name="on_the_receipt">ON THE RECEIPT</string>
+    <string name="weight_with_unit">Weight (%1$s)</string>
+    <string name="quantity">Quantity</string>
+    <string name="line_total_with_currency">Line total (%1$s)</string>
+    <string name="skip_this_line">Skip this line</string>
+    <string name="done">Done</string>
+
+    <!-- Phase 4: spending -->
+    <string name="tab_spending">Spending</string>
+    <string name="spending_empty_title">No purchases yet</string>
+    <string name="spending_empty_body">Scan a receipt, or tick items in shopping mode, and your spending shows up here by month and store.</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="spent_in_month">Spent in %1$s</string>
+    <string name="no_purchases_this_month">No purchases this month</string>
+    <string name="purchases_average">%1$s · %2$s on average</string>
+    <plurals name="purchases_count">
+        <item quantity="one">%d purchase</item>
+        <item quantity="other">%d purchases</item>
+    </plurals>
+    <string name="by_store">By store</string>
+    <string name="deleted_store">Deleted store</string>
+    <string name="purchases">Purchases</string>
+    <plurals name="items_ticked">
+        <item quantity="one">%d item ticked</item>
+        <item quantity="other">%d items ticked</item>
+    </plurals>
+    <plurals name="lines_count">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+    <string name="source_receipt">receipt</string>
+    <string name="source_shopping">shopping</string>
+    <string name="source_receipt_cap">Receipt</string>
+    <string name="source_shopping_cap">Shopping</string>
+    <string name="last_12_months">Last 12 months</string>
+    <string name="chart_summary">Spending per month for the last %1$d months. The highest month is %2$s.</string>
+    <string name="delete_purchase">Delete purchase</string>
+    <string name="delete_purchase_title">Delete this purchase?</string>
+    <string name="delete_purchase_body">It leaves your spending history. The prices stay.</string>
+    <string name="receipt_photo">Receipt photo</string>
+    <string name="receipt_photo_kept">Receipt photo kept</string>
+    <string name="receipt_photo_kept_hint">Tap to view it. It is never synced; a backup can include it.</string>
+    <string name="lines_add_up">lines add up to the total</string>
+    <string name="lines_sum_is">lines add up to %1$s</string>
+    <string name="purchase_prices_kept_hint">The prices from this purchase are in your price history. Editing it updates them; deleting it removes it from spending but keeps those prices.</string>
+
+    <!-- Phase 4: settings -->
+    <string name="receipts">Receipts</string>
+    <string name="keep_receipt_photos">Keep receipt photos</string>
+    <string name="keep_receipt_photos_hint">Off: the photo is discarded after you save, and only the data stays. On: a small copy is kept with each purchase. Photos are never synced; a backup can include them.</string>
+    <string name="version_value">Version %1$s</string>
+    <string name="version_full">Version %1$s (build %2$d)</string>
+    <string name="about_description">An offline-first price tracker. Record what products cost in each store, see the lowest current price, plan shopping lists and keep your receipts. Your data stays on this phone.</string>
+    <string name="sync_replace_unavailable">Replace is off while syncing, because deleted rows would come back from the server. Use Merge.</string>
+    <string name="record_by">by %1$s</string>
+    <string name="record_by_device">by %1$s (%2$s)</string>
+    <string name="merge_product">Merge a duplicate into this product</string>
+    <string name="merge_pick_title">Which product is the duplicate?</string>
+    <string name="merge_confirm_title">Merge “%1$s” into “%2$s”?</string>
+    <string name="merge_confirm_text">Its prices, barcodes, tags and list entries move to “%1$s”, and “%2$s” is deleted. This cannot be undone from the app.</string>
+    <string name="merge_action">Merge</string>
+    <string name="merge_done">Merged: %1$d prices, %2$d barcodes, %3$d tags and %4$d list entries moved.</string>
+    <string name="merge_failed">Could not merge these products.</string>
+    <plurals name="duplicates_banner">
+        <item quantity="one">%d possible duplicate product</item>
+        <item quantity="other">%d possible duplicate products</item>
+    </plurals>
+    <string name="duplicates_review">Review</string>
+    <string name="duplicates_title">Possible duplicates</string>
+    <string name="duplicates_reason">Same barcode: %1$s</string>
+    <string name="duplicates_keep">Keep “%1$s”</string>
+    <string name="duplicates_close">Close</string>
+    <string name="backup_err_invalid">Not a valid backup file</string>
+    <string name="backup_err_newer">This backup is from a newer version of the app</string>
+    <string name="backup_err_version">Unsupported backup version</string>
+    <string name="export_include_receipts">Include receipt photos (%1$d)</string>
+    <string name="export_include_receipts_hint">Product photos are always included. Receipt photos can show card digits and loyalty numbers, and make the file bigger.</string>
+    <string name="export_action">Export</string>
+    <string name="backup_working">Working…</string>
+    <string name="import_summary_photos">Product photos: %1$d. Receipt photos: %2$d.</string>
+    <string name="import_replace_loses_receipts">Replacing erases %1$d receipt photos on this phone that are not in this backup.</string>
+    <string name="backup_err_too_large">File too large</string>
+
+    <!-- Language -->
+    <string name="language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_spanish" translatable="false">Español</string>
+
+    <!-- Import from text -->
+    <string name="import_text">Import</string>
+    <string name="import_text_title">Import from text</string>
+    <string name="import_text_intro">One product per line. Checkbox marks and quantities such as \"2x milk\" are understood. You review everything before anything is saved.</string>
+    <string name="import_text_label">List text</string>
+    <string name="import_paste">Paste</string>
+    <string name="import_clear">Clear</string>
+    <string name="import_keep_tip">Tip: in Google Keep open the note, tap the three dots, then Send, and choose this app. The text arrives here already filled in.</string>
+    <string name="import_review_lines">Review %1$d lines</string>
+    <string name="import_review_title">Review import</string>
+    <string name="textimport_summary">%1$d new, %2$d matched, %3$d skipped</string>
+    <string name="import_include_checked">Include checked items</string>
+    <string name="import_checked_skipped">Checked in the source list, skipped</string>
+    <string name="import_matches">Existing: %1$s</string>
+    <string name="import_use">Use \"%1$s\"</string>
+    <string name="import_new_product">New product</string>
+    <string name="import_skip">Skip</string>
+    <string name="import_add_to_list">Add to a shopping list</string>
+    <string name="import_no_list">No list</string>
+    <string name="import_new_list">New list</string>
+    <string name="import_new_list_name">New list name</string>
+    <string name="import_tag">Tag for new products</string>
+    <string name="import_save">Import %1$d products</string>
+    <string name="store_category">Category (optional)</string>
+    <string name="store_category_hint">Leave empty for a general store. A store with a category only appears in a list\'s \u201cPrices by store\u201d when it prices every item or an item of that category.</string>
+
+    <!-- Receipt parsers -->
+    <string name="parsers_title">Receipt parsers</string>
+    <string name="parsers_hint">A parser tells the scanner how one kind of receipt is laid out. Assign it to stores, or let the scanner try them all.</string>
+    <string name="parsers_sync_hint">Parsers are saved in your backup and synced with your other devices.</string>
+    <string name="parsers_settings_hint">How each shop\'s receipts are read. Test them against a receipt.</string>
+    <string name="parser_new">New parser</string>
+    <string name="parser_edit">Edit parser</string>
+    <string name="parser_generic">Generic</string>
+    <string name="parser_generic_copy">Generic copy</string>
+    <string name="parser_generic_hint">Used when no parser is assigned. It cannot be edited, but you can duplicate it.</string>
+    <string name="parser_builtin">Built in</string>
+    <string name="parser_friendly">Friendly</string>
+    <string name="parser_advanced">Advanced</string>
+    <string name="parser_advanced_regex">Advanced (regex)</string>
+    <string name="parser_duplicate">Duplicate</string>
+    <string name="parser_unassigned">Not assigned to a store · tried on every scan</string>
+    <string name="parser_used_by">Used by %1$s</string>
+    <string name="parser_delete_title">Delete this parser?</string>
+    <string name="parser_delete_body">Stores that use it go back to the generic parser. Receipts already saved are not changed.</string>
+    <string name="parser_discard_title">Discard your changes?</string>
+    <string name="parser_discard_body">The parser has changes that are not saved.</string>
+    <string name="parser_keep_editing">Keep editing</string>
+    <string name="parser_section_which">Which receipts</string>
+    <string name="parser_section_lines">Item lines</string>
+    <string name="parser_section_window">Where items start and stop</string>
+    <string name="parser_section_words">Words to treat specially</string>
+    <string name="parser_store_match">Receipt contains the text</string>
+    <string name="parser_store_match_hint">Used to guess the store when you scan, and to rank this parser. Optional.</string>
+    <string name="parser_assign_from_store">Not used by any store yet. Pick it in a store\'s settings, or when you scan.</string>
+    <string name="parser_quantity">Where the quantity is</string>
+    <string name="parser_auto">Detect</string>
+    <string name="parser_qty_before">Before: 2 × MILK</string>
+    <string name="parser_qty_after">After: MILK × 2</string>
+    <string name="parser_qty_column">Own column</string>
+    <string name="parser_qty_none">No quantity</string>
+    <string name="parser_price">Price on the line is</string>
+    <string name="parser_price_total">Line total</string>
+    <string name="parser_price_unit_total">Unit price, then total</string>
+    <string name="parser_decimal">Decimal mark</string>
+    <string name="parser_decimal_comma">Comma (12,50)</string>
+    <string name="parser_decimal_dot">Dot (12.50)</string>
+    <string name="parser_date_order">Date order</string>
+    <string name="parser_day_first">Day first</string>
+    <string name="parser_month_first">Month first</string>
+    <string name="parser_start_marker">Items start after the line containing</string>
+    <string name="parser_end_marker">Items stop at the line containing</string>
+    <string name="parser_marker_hint">Leave empty to read from the top.</string>
+    <string name="parser_ignore_words">Ignore lines containing</string>
+    <string name="parser_discount_words">Discount lines contain</string>
+    <string name="parser_total_words">Total lines contain</string>
+    <string name="parser_keep_builtin">Keep the built-in words too</string>
+    <string name="parser_keep_builtin_hint">The generic ignore, total and discount words still apply.</string>
+    <string name="parser_add_word">Word</string>
+    <string name="parser_remove_word">Remove %1$s</string>
+    <string name="parser_regex_note">Regular expressions run on each receipt line, ignoring upper and lower case. A pattern that is invalid or too slow is not used.</string>
+    <string name="parser_regex_too_long">Too long (300 characters at most).</string>
+    <string name="parser_regex_invalid">Not a valid pattern.</string>
+    <string name="parser_regex_missing_group">Needs a (?&lt;%1$s>…) group.</string>
+    <string name="parser_rx_item">Item line</string>
+    <string name="parser_rx_item_hint">Groups: name and total are required; qty and unit (unit price) are optional. A decimal qty is a weight in kg.</string>
+    <string name="parser_rx_total">Total line</string>
+    <string name="parser_rx_total_hint">Group total, or the first group, is the amount to pay.</string>
+    <string name="parser_rx_date">Date</string>
+    <string name="parser_rx_date_hint">Groups d, m and y (m can be a month name).</string>
+    <string name="parser_rx_store">Store name</string>
+    <string name="parser_rx_store_hint">Group name, or the first group. Optional.</string>
+    <string name="parser_rx_ignore">Ignore lines matching</string>
+    <string name="parser_rx_discount">Discount lines matching</string>
+    <string name="parser_test_title">Test with a receipt</string>
+    <string name="parser_test_hint">Load a photo, image or PDF once, or paste its text. Every change you make is compared with that text, without reading the file again.</string>
+    <string name="parser_test_from_scan">Testing with the receipt you scanned last. Changes are compared with its text, without reading it again.</string>
+    <string name="parser_test_from_loaded">Testing with the receipt you loaded. Changes are compared with its text, without reading it again.</string>
+    <string name="parser_test_from_pasted">Testing with the text you pasted.</string>
+    <string name="parser_load_receipt">Load a receipt</string>
+    <string name="parser_load_receipt_hint">The text is read once on this phone and kept only while the app is open.</string>
+    <string name="parser_paste_text">Paste text</string>
+    <string name="parser_paste_hint">One receipt line per line.</string>
+    <string name="parser_use_text">Use text</string>
+    <string name="parser_clear_sample">Clear</string>
+    <string name="parser_test_failed">No text could be read from that file.</string>
+    <string name="parser_total_found_adds">Total %1$s · adds up</string>
+    <string name="parser_store_is">Store: %1$s</string>
+    <string name="parser_no_store">No store</string>
+    <string name="parser_no_date">No date</string>
+    <string name="parser_text_matches">Identifying text found</string>
+    <string name="parser_show_text">Show receipt text</string>
+    <string name="scanned_text_title">Receipt text</string>
+    <string name="copy_text">Copy</string>
+    <string name="close_text">Close</string>
+    <string name="parser_results_title">Which result is right?</string>
+    <string name="parser_results_hint">No store was recognised, so every parser was tried on this receipt. Pick the one that reads it best. You review the lines next.</string>
+    <string name="parser_best">Best match</string>
+    <string name="parser_adds_up">Adds up to total</string>
+    <string name="parser_no_total">Total not found</string>
+    <string name="parser_short">%1$s short of total</string>
+    <string name="parser_over">%1$s over total</string>
+    <string name="parser_store_date">Store and date found</string>
+    <string name="parser_store_found">Store found</string>
+    <string name="parser_date_found">Date found</string>
+    <string name="parser_no_store_date">No store or date</string>
+    <string name="parser_timed_out">A pattern was too slow</string>
+    <string name="parser_read_nothing">Read nothing from this receipt</string>
+    <string name="parser_assign_title">Use %1$s for this store from now on</string>
+    <string name="parser_assign_hint">Assigned to the store you save this receipt for. Change it any time in the store\'s settings.</string>
+    <string name="parser_continue">Continue with %1$s</string>
+    <string name="parser_scores_hint">Scores only compare how well each parser read this receipt. Nothing is saved until you review it.</string>
+    <string name="selected">Selected</string>
+    <string name="store_parser">Receipt parser</string>
+    <string name="store_parser_none">None (try all parsers)</string>
+    <string name="store_parser_hint">Without one, the scanner tries every parser and asks you to pick.</string>
+    <plurals name="parser_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+    <plurals name="parser_lines_read">
+        <item quantity="one">%d line read</item>
+        <item quantity="other">%d lines read</item>
+    </plurals>
+    <plurals name="parser_more_lines">
+        <item quantity="one">+ %d more line</item>
+        <item quantity="other">+ %d more lines</item>
+    </plurals>
+    <string name="already_on_list">Already on the list</string>
+    <plurals name="add_n_items">
+        <item quantity="one">Add %d item</item>
+        <item quantity="other">Add %d items</item>
+    </plurals>
+
+    <!-- Search, filter and sort on the lists tab, stores tab and store detail -->
+    <string name="search_lists">Search lists</string>
+    <string name="search_stores">Search stores</string>
+    <string name="search_store_products">Search products at this store</string>
+    <string name="lists_no_matches">No lists match.</string>
+    <string name="stores_no_matches">No stores match.</string>
+    <string name="store_no_matches">No products match.</string>
+    <string name="sort_total">total</string>
+    <string name="sort_items">items</string>
+    <string name="sort_most_products">most products</string>
+    <string name="sort_oldest_update">oldest update</string>
+    <string name="sort_price_gap">price gap</string>
+    <string name="filter_stale_only">Stale only</string>
+    <string name="list_copy_suffix">copy</string>
+    <string name="name_times_amount">%1$s × %2$s</string>
+    <string name="decrease_quantity_of">Decrease quantity of %1$s</string>
+    <string name="edit_quantity_of">Edit quantity of %1$s</string>
+    <string name="amount_bought_hint">The amount actually bought. The price per unit stays.</string>
+    <string name="quantity_below_discount">Too small for this line\'s discount.</string>
+    <string name="increase_quantity_of">Increase quantity of %1$s</string>
+    <string name="select_item">Select</string>
+    <string name="plus_label">+ %1$s</string>
+    <string name="currency_change_title">Change currency?</string>
+    <string name="currency_change_body">Your saved prices are in %1$s. Changing the currency does not convert them: the same amounts will simply be shown as %2$s.</string>
+    <string name="currency_change_confirm">Show as %1$s</string>
+    <string name="import_currency_mismatch">This file is in %1$s but the app uses %2$s. Merging keeps %2$s, so its amounts would be shown in the wrong currency.</string>
+    <string name="shopping_ticked">%1$s ticked</string>
+    <string name="shopping_different_price">Different price or offer?</string>
+    <string name="group_tag_repeat_note">A product with several tags appears under each of them; totals count it once.</string>
+    <string name="more_actions_for">More actions for %1$s</string>
+    <string name="remove_item_title">Remove %1$s from this list?</string>
+    <string name="search_currency">Search currency</string>
+    <string name="name_required">Name (required)</string>
+    <string name="tag_suggestions">Suggestions</string>
+    <string name="chart_peak">Peak %1$s · %2$s</string>
+    <string name="best_split_hint">Best split: the lowest total when each item is bought where it is cheapest.</string>
+    <string name="more_actions">More actions</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="match_first_receipts">Match each line once; the app remembers it next time</string>
+    <string name="price_history">Price history</string>
+    <string name="full_history">Full history</string>
+    <string name="all_stores">All stores</string>
+    <string name="stat_lowest">Lowest</string>
+    <string name="stat_highest">Highest</string>
+    <string name="stat_average">Average</string>
+    <string name="stat_latest">Latest</string>
+    <string name="stat_change_since">%1$s (%2$s) since %3$s</string>
+    <string name="stat_no_change">No change since %1$s</string>
+    <string name="stat_vs_lowest">Latest vs lowest ever</string>
+    <string name="stat_vs_average">Latest vs average</string>
+    <string name="stat_at_lowest">At the lowest price</string>
+    <string name="stat_last_change">Last change</string>
+    <string name="history_offer_hint">Hollow dots are offers</string>
+    <string name="history_chart_summary">Price history, %1$d prices. Lowest %2$s, highest %3$s, latest %4$s.</string>
+    <string name="history_empty">Not enough prices yet to draw a history.</string>
+    <string name="range_1w">1 week</string>
+    <string name="range_1m">1 month</string>
+    <string name="range_3m">3 months</string>
+    <string name="range_custom">Custom</string>
+    <string name="history_period">Period</string>
+    <string name="history_period_change">Change</string>
+    <plurals name="history_period_prices">
+        <item quantity="one">%d price</item>
+        <item quantity="other">%d prices</item>
+    </plurals>
+    <string name="history_period_note">The statistics cover only the chosen period.</string>
+    <string name="history_period_empty">No prices were recorded in this period.</string>
+    <string name="history_show_all">Show all</string>
+    <string name="range_1y">1 year</string>
+    <string name="range_all">All</string>
+    <string name="sold_by_weight">Priced per unit of measure</string>
+    <string name="sold_by_weight_hint">The price is per kg, litre, metre, dozen… and the amount is measured at the till.</string>
+    <string name="amount_label">Estimated amount (%1$s)</string>
+    <string name="amount_hint">A guess is fine: the real amount is entered when shopping.</string>
+    <string name="estimate_note">Includes items priced per unit of measure: the real total depends on the amount at the till.</string>
+    <string name="expected_per">Expected %1$s / %2$s</string>
+    <string name="weight_with_unit_label">Amount (%1$s)</string>
+    <string name="total_paid_with_currency">Total paid (%1$s)</string>
+    <string name="weighed_hint">Enter the amount and the total shown at the till. Without a total, the expected price per unit is used.</string>
+    <string name="price_per_with_currency">Price per %2$s (%1$s)</string>
+    <string name="priced_per_unit_label">Unit (kg, L, m, dozen…)</string>
+    <string name="priced_per_unit_hint">One price covers one of these units</string>
+    <string name="error_unit">Enter the unit the price is for</string>
+    <string name="edit_purchase">Edit purchase</string>
+    <string name="use_lines_sum">Use the sum of the lines (%1$s)</string>
+    <string name="purchase_shopping_edit_hint">This purchase comes from a shopping list. Changing the quantity of one of its items on the list, or unticking or ticking it again, overwrites your edit of that item.</string>
+    <string name="change_product">Change product</string>
+    <string name="unit_price_with_currency">Unit price (%1$s)</string>
+    <string name="remove_line">Remove line</string>
+    <string name="line_invalid">Enter a quantity, a unit price and a line total.</string>
+    <string name="edit_needs_line">A purchase needs at least one line. To remove it, delete the purchase.</string>
+    <string name="edit_needs_total">Enter the total.</string>
+    <string name="discard_edits_title">Discard your changes?</string>
+    <string name="edit_prices_hint">Saving also updates the price history to match.</string>
+    <string name="after_trip_keep">Recurrent</string>
+    <string name="after_trip_skip">Skip bought</string>
+    <string name="after_trip_delete">Delete bought</string>
+    <string name="after_trip_keep_hint">Bought items stay on the list, ready for the next trip.</string>
+    <string name="after_trip_skip_hint">Bought items stay on the list as skipped.</string>
+    <string name="after_trip_delete_hint">Bought items are removed from the list.</string>
+    <string name="after_trip_prefix">After a trip: %1$s</string>
+    <string name="after_trip_default">Default (%1$s)</string>
+    <string name="finish_trip_title">Finish shopping</string>
+    <string name="finish_trip_once">This choice applies to this trip only.</string>
+    <string name="default_after_trip">After a trip</string>
+    <string name="default_after_trip_hint">What happens to bought items on lists without their own choice.</string>
+    <plurals name="finish_trip_bought">
+        <item quantity="one">%d item bought.</item>
+        <item quantity="other">%d items bought.</item>
+    </plurals>
+    <string name="finish_differently">Finish differently…</string>
+    <string name="finish_options">Finish options</string>
+
+    <!-- Bulk actions on price records and purchases -->
+    <string name="bulk_offer_button">Offer</string>
+    <plurals name="bulk_offer_title">
+        <item quantity="one">Offer or regular for %d price</item>
+        <item quantity="other">Offer or regular for %d prices</item>
+    </plurals>
+    <string name="bulk_mark_offer">Mark as offer</string>
+    <string name="bulk_mark_regular">Mark as regular price</string>
+    <plurals name="bulk_delete_prices_title">
+        <item quantity="one">Delete %d price?</item>
+        <item quantity="other">Delete %d prices?</item>
+    </plurals>
+    <string name="bulk_delete_prices_body">A current price may fall back to an older record.</string>
+    <plurals name="bulk_price_store_title">
+        <item quantity="one">Move %d price to a store</item>
+        <item quantity="other">Move %d prices to a store</item>
+    </plurals>
+    <plurals name="bulk_price_date_title">
+        <item quantity="one">New date for %d price</item>
+        <item quantity="other">New date for %d prices</item>
+    </plurals>
+    <plurals name="bulk_purchase_store_title">
+        <item quantity="one">Move %d purchase to a store</item>
+        <item quantity="other">Move %d purchases to a store</item>
+    </plurals>
+    <plurals name="bulk_purchase_date_title">
+        <item quantity="one">New date for %d purchase; its prices follow</item>
+        <item quantity="other">New date for %d purchases; their prices follow</item>
+    </plurals>
+    <string name="bulk_prices_follow">Their price history follows.</string>
+    <plurals name="bulk_delete_purchases_title">
+        <item quantity="one">Delete %d purchase?</item>
+        <item quantity="other">Delete %d purchases?</item>
+    </plurals>
+    <string name="bulk_delete_purchases_body">This removes them from your spending history.</string>
+    <string name="bulk_delete_purchase_prices">Also delete the prices recorded from them</string>
+    <string name="bulk_still_correct">Still correct</string>
+    <plurals name="bulk_still_title">
+        <item quantity="one">Confirm %d price as still correct?</item>
+        <item quantity="other">Confirm %d prices as still correct?</item>
+    </plurals>
+    <string name="bulk_still_body">Each one gets a new record dated today with the same price.</string>
+    <string name="clear_search">Clear search</string>
+    <string name="price_status_any">any</string>
+    <string name="price_status_stale">stale</string>
+    <string name="price_status_offer">offer</string>
+    <string name="price_status_none">none</string>
+    <string name="filter_price">Price: %1$s</string>
+    <string name="filter_best_store_any">Cheapest at: any</string>
+    <string name="filter_best_store">Cheapest at: %1$s</string>
+    <string name="sort_unit_price">unit price</string>
+    <string name="sort_price_rise">biggest rise</string>
+    <string name="sort_added">order added</string>
+    <string name="sort_line_total">line total</string>
+    <string name="sort_newest">newest</string>
+    <string name="sort_date">date</string>
+    <string name="sort_amount">amount</string>
+    <string name="show_store_purchases">Show only this store</string>
+    <string name="import_choose_other">Choose another…</string>
+    <string name="sort_price">price</string>
+    <string name="group_prefix">Group: %1$s</string>
+    <string name="group_store">store</string>
+    <string name="no_price_group">No price</string>
+    <string name="skipped_group">Skipped</string>
+    <string name="receipt_names">Receipt names</string>
+    <string name="receipt_names_count">Receipt names (%1$d)</string>
+    <string name="add_receipt_name">Add receipt name</string>
+    <string name="edit_receipt_name">Edit receipt name</string>
+    <string name="remove_receipt_name">Remove receipt name</string>
+    <string name="add_another_name">Add another name</string>
+    <string name="receipt_text">Text on the receipt</string>
+    <string name="receipt_text_invalid">Use some letters or numbers, 200 at most</string>
+    <string name="receipt_matches_as">Matches as: %1$s</string>
+    <string name="receipt_name_taken">At this store this text now means %1$s. Saving moves it here.</string>
+    <string name="receipt_name_product">Product</string>
+    <string name="choose_a_product_label">Choose a product</string>
+    <string name="line_names_hint">Saving the receipt remembers these texts for this product at this store. Names remembered before stay: remove them on the product or store screen.</string>
+    <string name="line_remember_as">Remember as: %1$s</string>
+    <string name="line_not_remembered">No name will be remembered for this line</string>
+    <string name="receipt_names_empty_product">None yet. Scanned receipts add them, or add one yourself.</string>
+    <string name="receipt_names_empty_store">No names remembered for this store yet. Scanned receipts add them, or add one yourself.</string>
+    <string name="receipt_names_no_matches">No receipt names match</string>
+    <string name="search_receipt_names">Search receipt names</string>
+    <string name="remove_receipt_name_title">Remove this receipt name?</string>
+    <string name="remove_receipt_name_body">“%1$s” will no longer be matched at %2$s.</string>
+</resources>

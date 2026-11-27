@@ -1,0 +1,843 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app_name comes from the APP_NAME brand parameter (resValue in app/build.gradle.kts). -->
+<resources>
+    <!-- Tabs -->
+    <string name="tab_products">Productos</string>
+    <string name="tab_lists">Listas</string>
+    <string name="tab_stores">Tiendas</string>
+    <string name="tab_settings">Ajustes</string>
+
+    <!-- Common -->
+    <string name="back">Atrás</string>
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Guardar</string>
+    <string name="delete">Eliminar</string>
+    <string name="clear">Borrar</string>
+    <string name="confirm">Confirmar</string>
+    <string name="duplicate">Duplicar</string>
+    <string name="name">Nombre</string>
+    <string name="notes">Notas</string>
+    <string name="stale">desactualizado</string>
+    <string name="offer">oferta</string>
+    <string name="age_today">hoy</string>
+    <plurals name="age_days">
+        <item quantity="one">hace %d día</item>
+        <item quantity="many">hace %d días</item>
+        <item quantity="other">hace %d días</item>
+    </plurals>
+    <string name="error_name">Introduce un nombre</string>
+    <string name="error_price">Introduce un precio mayor que cero</string>
+    <string name="error_invalid_value">Valor no válido</string>
+    <string name="error_pick_product_store">Elige un producto y una tienda</string>
+
+    <!-- Products -->
+    <string name="search_products">Buscar productos</string>
+    <string name="filter_any">Cualquiera</string>
+    <string name="filter_store_any">Tienda: cualquiera</string>
+    <string name="filter_category_any">Categoría: cualquiera</string>
+    <string name="sort_prefix">Orden: %1$s</string>
+    <string name="sort_cheapest">más barato</string>
+    <string name="sort_name">nombre</string>
+    <string name="sort_recent">reciente</string>
+    <string name="products_empty">Aún no hay productos. Añade uno y registra cuánto cuesta en cada tienda.</string>
+    <string name="no_matches">Ningún producto coincide.</string>
+    <string name="no_price_yet">Sin precio todavía</string>
+    <string name="add_product">Producto</string>
+    <string name="new_product">Nuevo producto</string>
+    <string name="edit_product">Editar producto</string>
+    <string name="delete_product">Eliminar producto</string>
+    <string name="delete_product_title">¿Eliminar %1$s?</string>
+    <string name="quick_add_price_for">Añadir un precio para %1$s</string>
+    <string name="trend_up">↑ %1$d%% en 30 días</string>
+    <string name="trend_down">↓ %1$d%% en 30 días</string>
+    <string name="trend_flat">→ estable</string>
+    <string name="brand">Marca</string>
+    <string name="category">Categoría</string>
+    <string name="pack_size">Tamaño del envase</string>
+    <string name="pack_unit">Unidad</string>
+    <string name="pack_unit_hint">g, kg, ml, L, unidad</string>
+    <plurals name="delete_affects_records">
+        <item quantity="one">Se ocultará %d registro de precio.</item>
+        <item quantity="many">Se ocultarán %d registros de precio.</item>
+        <item quantity="other">Se ocultarán %d registros de precio.</item>
+    </plurals>
+
+    <!-- Product detail -->
+    <string name="lowest_current_price">Precio actual más bajo</string>
+    <string name="prices_by_store">Precios por tienda</string>
+    <string name="history">Historial</string>
+    <string name="records">Registros</string>
+    <string name="unit_price">%1$s / %2$s</string>
+
+    <!-- Add price -->
+    <string name="add_price">Añadir precio</string>
+    <string name="edit_price">Editar precio</string>
+    <string name="delete_price">Eliminar precio</string>
+    <string name="save_price">Guardar precio</string>
+    <string name="product">Producto</string>
+    <string name="store">Tienda</string>
+    <string name="date">Fecha</string>
+    <string name="price_with_currency">Precio (%1$s)</string>
+    <string name="pack_size_override">Tamaño del envase</string>
+    <string name="offer_price">Precio de oferta</string>
+    <string name="offer_hint">Vale hasta su fecha de fin</string>
+    <string name="offer_until">Oferta hasta el %1$s</string>
+    <string name="offer_no_end">Sin fecha de fin</string>
+    <string name="set_end_date">Fijar fecha de fin</string>
+
+    <!-- Stores -->
+    <string name="add_store">Tienda</string>
+    <string name="new_store">Nueva tienda</string>
+    <string name="edit_store">Editar tienda</string>
+    <string name="delete_store">Eliminar tienda</string>
+    <string name="delete_store_title">¿Eliminar %1$s?</string>
+    <string name="stores_empty">Aún no hay tiendas. Añade los comercios donde compras.</string>
+    <plurals name="products_count">
+        <item quantity="one">%d producto</item>
+        <item quantity="many">%d productos</item>
+        <item quantity="other">%d productos</item>
+    </plurals>
+    <string name="never_updated">aún sin precios</string>
+    <string name="updated_ago">actualizado %1$s</string>
+    <string name="store_no_products">Aún no hay precios registrados en esta tienda.</string>
+    <string name="cheapest_here">Lo más barato aquí</string>
+    <string name="beaten_by">Más barato en %1$s (%2$s)</string>
+
+    <!-- Lists -->
+    <string name="add_list">Lista</string>
+    <string name="lists_empty">Aún no hay listas. Crea una para ver dónde comprar cada artículo.</string>
+    <string name="list_actions">Acciones de la lista</string>
+    <string name="delete_list_title">¿Eliminar %1$s?</string>
+    <plurals name="items_count">
+        <item quantity="one">%d artículo</item>
+        <item quantity="many">%d artículos</item>
+        <item quantity="other">%d artículos</item>
+    </plurals>
+    <plurals name="unpriced_count">
+        <item quantity="one">%d sin precio</item>
+        <item quantity="many">%d sin precio</item>
+        <item quantity="other">%d sin precio</item>
+    </plurals>
+    <string name="estimated_total">mejor reparto %1$s</string>
+    <plurals name="best_split_stores">
+        <item quantity="one">Mejor reparto · %d tienda</item>
+        <item quantity="many">Mejor reparto · %d tiendas</item>
+        <item quantity="other">Mejor reparto · %d tiendas</item>
+    </plurals>
+    <string name="saving_summary">Una sola tienda más barata: %1$s, %2$s. Repartir ahorra %3$s.</string>
+    <string name="totals_use_stale">Algunos precios están desactualizados.</string>
+    <string name="list_empty">Esta lista está vacía.</string>
+    <string name="finish_shopping">Terminar</string>
+    <string name="quantity_label">Cantidad</string>
+    <string name="resume_shopping">Comprando en %1$s · %2$s · %3$d de %4$d</string>
+    <string name="resume_shopping_end">Terminar compra</string>
+    <string name="add_item">Añadir artículo</string>
+    <string name="create_named">Crear “%1$s”</string>
+    <string name="remove_item_named">Quitar %1$s</string>
+    <string name="include_item_named">Incluir %1$s</string>
+    <string name="item_skipped">Omitido esta vez</string>
+    <string name="unpriced_item">Sin precio en ninguna tienda · no cuenta en los totales</string>
+    <string name="each_price">%1$s cada uno</string>
+    <string name="single_store_totals">Una sola tienda para todo</string>
+    <string name="all_priced">los %1$d con precio</string>
+    <string name="n_of_m_priced">%1$d de %2$d artículos con precio</string>
+    <string name="partial_total">%1$s parcial</string>
+    <string name="start_shopping">Iniciar modo compra</string>
+    <string name="shopping_needs_store">Añade primero una tienda (pestaña Tiendas) para empezar el modo compra.</string>
+    <string name="shopping_all_skipped">Todos los artículos están omitidos.</string>
+    <string name="which_store">¿En qué tienda estás?</string>
+
+    <!-- Shopping mode -->
+    <string name="at_store">En %1$s</string>
+    <string name="shopping_ticked_total">Total marcado: %1$s</string>
+    <string name="shopping_progress">%1$d de %2$d marcados · previsto %3$s</string>
+    <string name="expected_each">Previsto %1$s cada uno</string>
+    <string name="no_price_here">Aún no hay precio aquí</string>
+    <string name="cheaper_at">Más barato en %1$s (%2$s)</string>
+    <string name="shopping_price_hint">Un precio distinto guarda un nuevo registro para esta tienda.</string>
+
+    <!-- Settings -->
+    <string name="currency">Moneda</string>
+    <string name="currency_hint">Una por instalación (código de 3 letras)</string>
+    <string name="stale_after">Desactualizado tras</string>
+    <string name="stale_hint">Los precios más antiguos se marcan</string>
+    <string name="days_value">%1$d días</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="backup">Copia de seguridad y exportación</string>
+    <string name="export_backup">Exportar copia de seguridad</string>
+    <string name="last_backup">Última: %1$s</string>
+    <string name="never_backed_up">Guarda un archivo ZIP. Nunca se ha hecho copia.</string>
+    <string name="import_backup">Importar copia de seguridad</string>
+    <string name="import_hint">Combinar con este teléfono o reemplazarlo todo</string>
+    <string name="import_how">Importar esta copia de seguridad</string>
+    <string name="import_summary">%1$d productos, %2$d tiendas, %3$d precios. Combinar conserva ambos conjuntos (gana la edición más reciente). Reemplazar borra antes los datos de este teléfono.</string>
+    <string name="merge">Combinar</string>
+    <string name="replace_all">Reemplazar todo</string>
+    <string name="backup_saved">Copia de seguridad guardada.</string>
+    <string name="import_merged">Copia de seguridad combinada.</string>
+    <string name="import_replaced">Copia de seguridad restaurada.</string>
+    <string name="backup_failed">No se pudo completar la copia de seguridad: %1$s</string>
+
+    <!-- Phase 3: favourites, tags, stale review, unit prices -->
+    <string name="scan_barcode">Escanear un código de barras</string>
+    <string name="filter_favourites">Favoritos</string>
+    <string name="filter_tag_any">Etiqueta: cualquiera</string>
+    <string name="filter_tag_value">Etiqueta: %1$s</string>
+    <string name="favourite">Favorito</string>
+    <string name="favourite_hint">Se muestra con el filtro Favoritos</string>
+    <string name="add_to_favourites">Añadir a favoritos</string>
+    <string name="remove_from_favourites">Quitar de favoritos</string>
+    <plurals name="stale_banner">
+        <item quantity="one">%d precio necesita revisión</item>
+        <item quantity="many">%d precios necesitan revisión</item>
+        <item quantity="other">%d precios necesitan revisión</item>
+    </plurals>
+    <string name="review_action">Revisar ›</string>
+    <string name="recheck_prices">Revisar precios</string>
+    <plurals name="stale_intro">
+        <item quantity="one">%1$d precio tiene más de %2$d días, el más antiguo primero. Confírmalo cuando lo vuelvas a ver o introduce el nuevo.</item>
+        <item quantity="many">%1$d precios tienen más de %2$d días, el más antiguo primero. Confirma uno cuando lo vuelvas a ver o introduce el nuevo.</item>
+        <item quantity="other">%1$d precios tienen más de %2$d días, el más antiguo primero. Confirma uno cuando lo vuelvas a ver o introduce el nuevo.</item>
+    </plurals>
+    <string name="still_price">Sigue en %1$s</string>
+    <string name="new_price">Nuevo precio</string>
+    <string name="all_fresh">Todos los precios están al día</string>
+    <string name="all_fresh_hint">Nada tiene más de %1$d días. Puedes cambiar el límite en Ajustes.</string>
+    <string name="sort_by_price">Precio</string>
+    <string name="sort_by_unit_price">Precio por unidad</string>
+    <string name="pack_override">envase %1$s</string>
+    <string name="best_per_unit">mejor por %1$s</string>
+    <string name="unit_vs_pack_hint">El envase más barato no es el más barato por unidad. El precio destacado sigue siendo el del envase más barato.</string>
+
+    <!-- Phase 3: product form -->
+    <string name="photo_of">Foto de %1$s</string>
+    <string name="take_photo">Hacer foto</string>
+    <string name="choose_photo">Elegir</string>
+    <string name="remove_photo">Quitar</string>
+    <string name="tags">Etiquetas</string>
+    <string name="add_tag">Añadir una etiqueta</string>
+    <string name="remove_tag">Quitar la etiqueta %1$s</string>
+    <string name="add">Añadir</string>
+    <string name="barcodes">Códigos de barras</string>
+    <string name="barcode">Código de barras</string>
+    <string name="type_code">Escribe un código</string>
+    <string name="scan">Escanear</string>
+    <string name="remove_barcode">Quitar el código de barras %1$s</string>
+    <string name="barcode_conflict">%1$s ya lo usa %2$s. Al guardar se moverá a este producto.</string>
+
+    <!-- Phase 3: scanner -->
+    <string name="scan_hint">Apunta la cámara al código de barras</string>
+    <string name="camera_needed">Se necesita la cámara para escanear</string>
+    <string name="camera_explain">La cámara solo se usa mientras esta pantalla está abierta. No se graba ni se envía nada.</string>
+    <string name="allow_camera">Permitir la cámara</string>
+    <string name="open_app_settings">Abrir ajustes de la app</string>
+    <string name="type_code_instead">Escribir el código</string>
+    <string name="close_scanner">Cerrar el escáner</string>
+    <string name="torch_on">Linterna encendida</string>
+    <string name="torch_off">Linterna apagada</string>
+    <string name="scanned_label">Escaneado</string>
+    <string name="code_not_found">Ningún producto usa este código todavía.</string>
+    <string name="create_with_code">Crear un producto con este código</string>
+    <string name="add_to_existing">Añadirlo a un producto existente</string>
+    <string name="scan_again">Escanear de nuevo</string>
+
+    <!-- Phase 3: lists -->
+    <string name="two_store_plan">Plan de dos tiendas</string>
+    <string name="plan_saves">Ahorra %1$s frente a comprar solo en %2$s</string>
+    <string name="plan_same_as_split">Mismo precio que el mejor reparto.</string>
+    <string name="plan_extra">%1$s más que el mejor reparto.</string>
+    <plurals name="plan_extra_fewer">
+        <item quantity="one">%1$s más que el mejor reparto, con %2$d parada menos.</item>
+        <item quantity="many">%1$s más que el mejor reparto, con %2$d paradas menos.</item>
+        <item quantity="other">%1$s más que el mejor reparto, con %2$d paradas menos.</item>
+    </plurals>
+    <string name="show_items">Mostrar artículos</string>
+    <string name="hide_items">Ocultar artículos</string>
+    <string name="group_none">ninguno</string>
+    <string name="group_category">categoría</string>
+    <string name="group_tag">etiqueta</string>
+    <string name="no_category">Sin categoría</string>
+    <string name="no_tag">Sin etiqueta</string>
+
+    <!-- Lists and products: search, filters and bulk actions -->
+    <string name="list_search_hint">Buscar en esta lista</string>
+    <string name="filter_show">Mostrar: %1$s</string>
+    <string name="status_all">todo</string>
+    <string name="status_included">incluidos</string>
+    <string name="status_skipped">omitidos</string>
+    <string name="status_unpriced">sin precio</string>
+    <string name="list_no_matches">Ningún artículo coincide</string>
+    <string name="clear_filters">Quitar filtros</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d seleccionado</item>
+        <item quantity="many">%d seleccionados</item>
+        <item quantity="other">%d seleccionados</item>
+    </plurals>
+    <string name="select_all">Seleccionar todo</string>
+    <string name="leave_selection">Salir de la selección</string>
+    <string name="apply">Aplicar</string>
+    <string name="bulk_skip">Omitir</string>
+    <string name="bulk_include">Incluir</string>
+    <string name="bulk_remove">Quitar</string>
+    <plurals name="bulk_remove_items_title">
+        <item quantity="one">¿Quitar %d artículo?</item>
+        <item quantity="many">¿Quitar %d artículos?</item>
+        <item quantity="other">¿Quitar %d artículos?</item>
+    </plurals>
+    <string name="bulk_remove_items_body">Se quitan de esta lista. Los productos siguen en tu catálogo con sus precios.</string>
+    <plurals name="bulk_tags_title">
+        <item quantity="one">Etiquetas de %d producto</item>
+        <item quantity="many">Etiquetas de %d productos</item>
+        <item quantity="other">Etiquetas de %d productos</item>
+    </plurals>
+    <string name="bulk_tags_add">Añadir etiquetas</string>
+    <string name="bulk_tags_remove">Quitar etiquetas</string>
+    <string name="bulk_tags_add_hint">Añade estas etiquetas a cada producto seleccionado. Sus otras etiquetas se mantienen.</string>
+    <string name="bulk_tags_remove_hint">Quita estas etiquetas de cada producto seleccionado.</string>
+    <string name="bulk_tags_none_to_remove">Los productos seleccionados no tienen etiquetas.</string>
+    <plurals name="bulk_category_title">
+        <item quantity="one">Categoría de %d producto</item>
+        <item quantity="many">Categoría de %d productos</item>
+        <item quantity="other">Categoría de %d productos</item>
+    </plurals>
+    <string name="bulk_category_hint">Sustituye la categoría de cada producto seleccionado.</string>
+    <string name="clear_category">Quitar categoría</string>
+    <plurals name="bulk_delete_products_title">
+        <item quantity="one">¿Eliminar %d producto?</item>
+        <item quantity="many">¿Eliminar %d productos?</item>
+        <item quantity="other">¿Eliminar %d productos?</item>
+    </plurals>
+    <string name="bulk_delete_products_hint">Las listas de la compra ya no los cuentan.</string>
+
+    <!-- Phase 3: CSV -->
+    <string name="export_csv">Exportar precios como CSV</string>
+    <string name="export_csv_hint">Todos los registros de precio, para una hoja de cálculo</string>
+    <string name="csv_saved">CSV guardado: %1$d registros de precio de %2$d productos. Los números usan punto decimal y las fechas tienen el formato 2026-11-14, sea cual sea el idioma del teléfono.</string>
+
+    <!-- Phase 4: receipts -->
+    <string name="receipt">Ticket</string>
+    <string name="scan_receipt">Escanear un ticket</string>
+    <string name="receipt_on_device">El texto se lee en este teléfono. No se envía nada.</string>
+    <string name="take_receipt_photo">Hacer una foto</string>
+    <string name="take_receipt_photo_hint">Pon el ticket plano y con buena luz</string>
+    <string name="choose_receipt_image">Elegir una imagen</string>
+    <string name="choose_receipt_image_hint">Una foto de tu galería</string>
+    <string name="import_receipt_pdf">Importar un PDF</string>
+    <string name="import_receipt_pdf_hint">Un ticket electrónico de una tienda o de un correo</string>
+    <string name="reading_receipt_title">Leyendo el ticket</string>
+    <string name="reading_receipt">Leyendo el ticket…</string>
+    <string name="reading_receipt_hint">Tarda unos segundos. Un PDF con varias páginas tarda algo más.</string>
+    <string name="no_receipt_text">No se encontró texto</string>
+    <string name="no_receipt_text_hint">No se pudo leer ninguna línea de artículo: la foto está demasiado oscura o borrosa, o no es un ticket.</string>
+    <string name="receipt_read_failed">No se pudo leer el archivo: %1$s</string>
+    <string name="receipt_read_password">Este PDF está protegido con contraseña. Quítale la contraseña e inténtalo de nuevo.</string>
+    <string name="receipt_read_damaged">El archivo está dañado o no es una imagen o un PDF compatible.</string>
+    <string name="receipt_pages_skipped">No se leyeron %1$d página(s) más de este PDF, así que puede faltar algún artículo. Añádelos a mano más abajo.</string>
+    <string name="receipt_photo_tips">• Pon el ticket plano\n• Llena el encuadre, con el texto derecho\n• Usa luz natural, sin sombras sobre el papel</string>
+    <string name="take_another_photo">Hacer otra foto</string>
+    <string name="choose_different_image">Elegir otra imagen</string>
+
+    <string name="review_receipt">Revisar ticket</string>
+    <string name="remembered_from_earlier">Recordado de tickets anteriores</string>
+    <string name="lines_matched">%1$d de %2$d líneas reconocidas</string>
+    <string name="receipt_says_store">El ticket dice “%1$s”. Elige la tienda correspondiente o créala.</string>
+    <string name="receipt_total_with_currency">Total del ticket (%1$s)</string>
+    <string name="check_no_total">No se leyó ningún total. Las líneas suman %1$s; introduce el total arriba para comprobarlas.</string>
+    <string name="check_adds_up">Las líneas suman el total.</string>
+    <string name="check_less">Las líneas suman %1$s, %2$s menos que el total. Puede que una línea esté mal leída o falte.</string>
+    <string name="check_more">Las líneas suman %1$s, %2$s más que el total. Puede que una línea esté mal leída o se haya perdido un descuento.</string>
+    <string name="receipt_lines">Líneas</string>
+    <string name="replace_ticked_trip">Reemplazar la compra que marcaste</string>
+    <string name="replace_ticked_trip_hint">En %1$s hoy: %2$s. Cuenta este ticket en su lugar, para no duplicar el gasto.</string>
+    <string name="save_needs_store">Elige una tienda para guardar</string>
+    <plurals name="save_needs_product">
+        <item quantity="one">Guardar · %d línea aún necesita un producto</item>
+        <item quantity="many">Guardar · %d líneas aún necesitan un producto</item>
+        <item quantity="other">Guardar · %d líneas aún necesitan un producto</item>
+    </plurals>
+    <string name="save_nothing_to_save">Nada que guardar: se omitieron todas las líneas</string>
+    <string name="save_receipt_hint">Al guardar se añaden los precios y una compra de %1$s, y se recuerdan las coincidencias para la próxima vez.</string>
+    <string name="receipt_duplicate_title">Este ticket parece ya guardado</string>
+    <string name="receipt_duplicate_body">Ya hay en tus compras un ticket de %1$s del %2$s con el mismo total (%3$s). Guardarlo otra vez lo contaría dos veces.</string>
+    <string name="save_anyway">Guardar igualmente</string>
+    <string name="view_it">Verlo</string>
+    <string name="discard_receipt_title">¿Descartar este ticket?</string>
+    <string name="discard_receipt_body">Todavía no se ha guardado nada. Se perderá el escaneo.</string>
+    <string name="discard">Descartar</string>
+    <string name="keep_reviewing">Seguir revisando</string>
+    <string name="receipt_save_failed">No se pudo guardar el ticket: %1$s</string>
+    <string name="badge_remembered">recordado</string>
+    <string name="badge_by_weight">se vende por peso</string>
+    <string name="badge_new_product">producto nuevo</string>
+    <string name="new_product_named">Nuevo: %1$s</string>
+    <string name="needs_a_product">Necesita un producto</string>
+    <string name="skipped_not_saved">Omitido: no se guarda</string>
+    <string name="line_discount_offer">Descuento −%1$s. Se guarda como precio de oferta: %2$s.</string>
+    <string name="line_discount">Descuento −%1$s. El precio guardado sigue siendo el completo.</string>
+    <string name="line_weighed">%1$s %2$s × %3$s/%4$s</string>
+    <string name="line_qty_price">%1$s × %2$s</string>
+    <string name="looks_like">Parece:</string>
+    <string name="undo">Deshacer</string>
+    <string name="choose_a_product">Elige un producto</string>
+    <string name="change">Cambiar</string>
+    <string name="skip">Omitir</string>
+    <string name="edit_line">Editar línea</string>
+    <string name="on_the_receipt">EN EL TICKET</string>
+    <string name="weight_with_unit">Peso (%1$s)</string>
+    <string name="quantity">Cantidad</string>
+    <string name="line_total_with_currency">Total de la línea (%1$s)</string>
+    <string name="skip_this_line">Omitir esta línea</string>
+    <string name="done">Hecho</string>
+
+    <!-- Phase 4: spending -->
+    <string name="tab_spending">Gasto</string>
+    <string name="spending_empty_title">Aún no hay compras</string>
+    <string name="spending_empty_body">Escanea un ticket o marca artículos en el modo compra y tu gasto aparecerá aquí por mes y tienda.</string>
+    <string name="previous_month">Mes anterior</string>
+    <string name="next_month">Mes siguiente</string>
+    <string name="spent_in_month">Gastado en %1$s</string>
+    <string name="no_purchases_this_month">Sin compras este mes</string>
+    <string name="purchases_average">%1$s · %2$s de media</string>
+    <plurals name="purchases_count">
+        <item quantity="one">%d compra</item>
+        <item quantity="many">%d compras</item>
+        <item quantity="other">%d compras</item>
+    </plurals>
+    <string name="by_store">Por tienda</string>
+    <string name="deleted_store">Tienda eliminada</string>
+    <string name="purchases">Compras</string>
+    <plurals name="items_ticked">
+        <item quantity="one">%d artículo marcado</item>
+        <item quantity="many">%d artículos marcados</item>
+        <item quantity="other">%d artículos marcados</item>
+    </plurals>
+    <plurals name="lines_count">
+        <item quantity="one">%d línea</item>
+        <item quantity="many">%d líneas</item>
+        <item quantity="other">%d líneas</item>
+    </plurals>
+    <string name="source_receipt">ticket</string>
+    <string name="source_shopping">compra</string>
+    <string name="source_receipt_cap">Ticket</string>
+    <string name="source_shopping_cap">Compra</string>
+    <string name="last_12_months">Últimos 12 meses</string>
+    <string name="chart_summary">Gasto por mes en los últimos %1$d meses. El mes más alto es %2$s.</string>
+    <string name="delete_purchase">Eliminar compra</string>
+    <string name="delete_purchase_title">¿Eliminar esta compra?</string>
+    <string name="delete_purchase_body">Sale de tu historial de gasto. Los precios se quedan.</string>
+    <string name="receipt_photo">Foto del ticket</string>
+    <string name="receipt_photo_kept">Foto del ticket guardada</string>
+    <string name="receipt_photo_kept_hint">Toca para verla. Nunca se sincroniza; una copia de seguridad puede incluirla.</string>
+    <string name="lines_add_up">las líneas suman el total</string>
+    <string name="lines_sum_is">las líneas suman %1$s</string>
+    <string name="purchase_prices_kept_hint">Los precios de esta compra están en tu historial de precios. Al editarla se actualizan; al eliminarla desaparece del gasto, pero los precios se conservan.</string>
+
+    <!-- Phase 4: settings -->
+    <string name="receipts">Tickets</string>
+    <string name="keep_receipt_photos">Conservar fotos de tickets</string>
+    <string name="keep_receipt_photos_hint">Desactivado: la foto se descarta al guardar y solo quedan los datos. Activado: se guarda una copia pequeña con cada compra. Las fotos nunca se sincronizan; una copia de seguridad puede incluirlas.</string>
+    <string name="version_value">Versión %1$s</string>
+    <string name="version_full">Versión %1$s (compilación %2$d)</string>
+    <string name="about_description">Un registro de precios que funciona sin conexión. Anota lo que cuestan los productos en cada tienda, consulta el precio actual más bajo, planifica listas de la compra y guarda tus tickets. Tus datos se quedan en este teléfono.</string>
+    <string name="sync_replace_unavailable">Reemplazar está desactivado mientras se sincroniza, porque las filas eliminadas volverían desde el servidor. Usa Combinar.</string>
+    <string name="record_by">por %1$s</string>
+    <string name="record_by_device">por %1$s (%2$s)</string>
+    <string name="merge_product">Combinar un duplicado en este producto</string>
+    <string name="merge_pick_title">¿Qué producto es el duplicado?</string>
+    <string name="merge_confirm_title">¿Combinar “%1$s” en “%2$s”?</string>
+    <string name="merge_confirm_text">Sus precios, códigos de barras, etiquetas y entradas de listas pasan a “%1$s”, y “%2$s” se elimina. No se puede deshacer desde la app.</string>
+    <string name="merge_action">Combinar</string>
+    <string name="merge_done">Combinado: %1$d precios, %2$d códigos de barras, %3$d etiquetas y %4$d entradas de listas movidos.</string>
+    <string name="merge_failed">No se pudieron combinar estos productos.</string>
+    <plurals name="duplicates_banner">
+        <item quantity="one">%d posible producto duplicado</item>
+        <item quantity="many">%d posibles productos duplicados</item>
+        <item quantity="other">%d posibles productos duplicados</item>
+    </plurals>
+    <string name="duplicates_review">Revisar</string>
+    <string name="duplicates_title">Posibles duplicados</string>
+    <string name="duplicates_reason">Mismo código de barras: %1$s</string>
+    <string name="duplicates_keep">Conservar “%1$s”</string>
+    <string name="duplicates_close">Cerrar</string>
+    <string name="backup_err_invalid">No es un archivo de copia de seguridad válido</string>
+    <string name="backup_err_newer">Esta copia de seguridad es de una versión más reciente de la app</string>
+    <string name="backup_err_version">Versión de copia de seguridad no admitida</string>
+    <string name="export_include_receipts">Incluir fotos de tickets (%1$d)</string>
+    <string name="export_include_receipts_hint">Las fotos de productos se incluyen siempre. Las fotos de tickets pueden mostrar dígitos de tarjetas y números de fidelización, y aumentan el tamaño del archivo.</string>
+    <string name="export_action">Exportar</string>
+    <string name="backup_working">Procesando…</string>
+    <string name="import_summary_photos">Fotos de productos: %1$d. Fotos de tickets: %2$d.</string>
+    <string name="import_replace_loses_receipts">Al reemplazar se borran %1$d fotos de tickets de este teléfono que no están en esta copia.</string>
+    <string name="backup_err_too_large">Archivo demasiado grande</string>
+
+    <!-- Language -->
+    <string name="language">Idioma</string>
+    <string name="language_system">Predeterminado del sistema</string>
+
+    <!-- Import from text -->
+    <string name="import_text">Importar</string>
+    <string name="import_text_title">Importar desde texto</string>
+    <string name="import_text_intro">Un producto por línea. Se entienden las casillas y cantidades como \"2x leche\". Revisas todo antes de guardar nada.</string>
+    <string name="import_text_label">Texto de la lista</string>
+    <string name="import_paste">Pegar</string>
+    <string name="import_clear">Borrar</string>
+    <string name="import_keep_tip">Consejo: en Google Keep abre la nota, toca los tres puntos, después Enviar, y elige esta app. El texto llega aquí ya rellenado.</string>
+    <string name="import_review_lines">Revisar %1$d líneas</string>
+    <string name="import_review_title">Revisar importación</string>
+    <string name="textimport_summary">%1$d nuevos, %2$d coinciden, %3$d omitidos</string>
+    <string name="import_include_checked">Incluir elementos marcados</string>
+    <string name="import_checked_skipped">Marcado en la lista original, omitido</string>
+    <string name="import_matches">Existente: %1$s</string>
+    <string name="import_use">Usar \"%1$s\"</string>
+    <string name="import_new_product">Producto nuevo</string>
+    <string name="import_skip">Omitir</string>
+    <string name="import_add_to_list">Añadir a una lista de la compra</string>
+    <string name="import_no_list">Sin lista</string>
+    <string name="import_new_list">Lista nueva</string>
+    <string name="import_new_list_name">Nombre de la lista nueva</string>
+    <string name="import_tag">Etiqueta para productos nuevos</string>
+    <string name="import_save">Importar %1$d productos</string>
+    <string name="store_category">Categoría (opcional)</string>
+    <string name="store_category_hint">Déjala vacía para una tienda general. Una tienda con categoría solo aparece en «Precios por tienda» de una lista si tiene precio para todo o para algún artículo de esa categoría.</string>
+
+    <!-- Receipt parsers -->
+    <string name="parsers_title">Lectores de tickets</string>
+    <string name="parsers_hint">Un lector le dice al escáner cómo está organizado un tipo de ticket. Asígnalo a tiendas o deja que el escáner los pruebe todos.</string>
+    <string name="parsers_sync_hint">Los lectores van en tu copia de seguridad y se sincronizan con tus otros dispositivos.</string>
+    <string name="parsers_settings_hint">Cómo se leen los tickets de cada tienda. Pruébalos con un ticket.</string>
+    <string name="parser_new">Nuevo lector</string>
+    <string name="parser_edit">Editar lector</string>
+    <string name="parser_generic">General</string>
+    <string name="parser_generic_copy">Copia de General</string>
+    <string name="parser_generic_hint">Se usa cuando no hay un lector asignado. No se puede editar, pero puedes duplicarlo.</string>
+    <string name="parser_builtin">Incluido</string>
+    <string name="parser_friendly">Sencillo</string>
+    <string name="parser_advanced">Avanzado</string>
+    <string name="parser_advanced_regex">Avanzado (regex)</string>
+    <string name="parser_duplicate">Duplicar</string>
+    <string name="parser_unassigned">Sin tienda asignada · se prueba en cada escaneo</string>
+    <string name="parser_used_by">Lo usa %1$s</string>
+    <string name="parser_delete_title">¿Eliminar este lector?</string>
+    <string name="parser_delete_body">Las tiendas que lo usan vuelven al lector general. Los tickets ya guardados no cambian.</string>
+    <string name="parser_discard_title">¿Descartar los cambios?</string>
+    <string name="parser_discard_body">El lector tiene cambios sin guardar.</string>
+    <string name="parser_keep_editing">Seguir editando</string>
+    <string name="parser_section_which">Qué tickets</string>
+    <string name="parser_section_lines">Líneas de artículos</string>
+    <string name="parser_section_window">Dónde empiezan y terminan los artículos</string>
+    <string name="parser_section_words">Palabras con trato especial</string>
+    <string name="parser_store_match">El ticket contiene el texto</string>
+    <string name="parser_store_match_hint">Sirve para adivinar la tienda al escanear y para ordenar este lector. Opcional.</string>
+    <string name="parser_assign_from_store">Ninguna tienda lo usa todavía. Elígelo en los ajustes de una tienda o al escanear.</string>
+    <string name="parser_quantity">Dónde está la cantidad</string>
+    <string name="parser_auto">Detectar</string>
+    <string name="parser_qty_before">Antes: 2 × LECHE</string>
+    <string name="parser_qty_after">Después: LECHE × 2</string>
+    <string name="parser_qty_column">Columna propia</string>
+    <string name="parser_qty_none">Sin cantidad</string>
+    <string name="parser_price">El precio de la línea es</string>
+    <string name="parser_price_total">Total de la línea</string>
+    <string name="parser_price_unit_total">Precio unitario y luego total</string>
+    <string name="parser_decimal">Separador decimal</string>
+    <string name="parser_decimal_comma">Coma (12,50)</string>
+    <string name="parser_decimal_dot">Punto (12.50)</string>
+    <string name="parser_date_order">Orden de la fecha</string>
+    <string name="parser_day_first">Día primero</string>
+    <string name="parser_month_first">Mes primero</string>
+    <string name="parser_start_marker">Los artículos empiezan tras la línea que contiene</string>
+    <string name="parser_end_marker">Los artículos terminan en la línea que contiene</string>
+    <string name="parser_marker_hint">Vacío para leer desde el principio.</string>
+    <string name="parser_ignore_words">Ignorar líneas que contienen</string>
+    <string name="parser_discount_words">Líneas de descuento que contienen</string>
+    <string name="parser_total_words">Líneas de total que contienen</string>
+    <string name="parser_keep_builtin">Mantener también las palabras incluidas</string>
+    <string name="parser_keep_builtin_hint">Las palabras generales de ignorar, total y descuento siguen aplicándose.</string>
+    <string name="parser_add_word">Palabra</string>
+    <string name="parser_remove_word">Quitar %1$s</string>
+    <string name="parser_regex_note">Las expresiones regulares se aplican a cada línea del ticket sin distinguir mayúsculas. Un patrón inválido o demasiado lento no se usa.</string>
+    <string name="parser_regex_too_long">Demasiado largo (300 caracteres como máximo).</string>
+    <string name="parser_regex_invalid">No es un patrón válido.</string>
+    <string name="parser_regex_missing_group">Necesita un grupo (?&lt;%1$s>…).</string>
+    <string name="parser_rx_item">Línea de artículo</string>
+    <string name="parser_rx_item_hint">Grupos: name y total son obligatorios; qty y unit (precio unitario) son opcionales. Una cantidad decimal es un peso en kg.</string>
+    <string name="parser_rx_total">Línea de total</string>
+    <string name="parser_rx_total_hint">El grupo total, o el primer grupo, es el importe a pagar.</string>
+    <string name="parser_rx_date">Fecha</string>
+    <string name="parser_rx_date_hint">Grupos d, m e y (m puede ser el nombre del mes).</string>
+    <string name="parser_rx_store">Nombre de la tienda</string>
+    <string name="parser_rx_store_hint">El grupo name, o el primer grupo. Opcional.</string>
+    <string name="parser_rx_ignore">Ignorar líneas que coincidan</string>
+    <string name="parser_rx_discount">Líneas de descuento que coincidan</string>
+    <string name="parser_test_title">Probar con un ticket</string>
+    <string name="parser_test_hint">Carga una foto, imagen o PDF una vez, o pega su texto. Cada cambio se compara con ese texto, sin volver a leer el archivo.</string>
+    <string name="parser_test_from_scan">Probando con el último ticket que escaneaste. Los cambios se comparan con su texto, sin volver a leerlo.</string>
+    <string name="parser_test_from_loaded">Probando con el ticket que cargaste. Los cambios se comparan con su texto, sin volver a leerlo.</string>
+    <string name="parser_test_from_pasted">Probando con el texto que pegaste.</string>
+    <string name="parser_load_receipt">Cargar un ticket</string>
+    <string name="parser_load_receipt_hint">El texto se lee una vez en este teléfono y solo se conserva mientras la app está abierta.</string>
+    <string name="parser_paste_text">Pegar texto</string>
+    <string name="parser_paste_hint">Una línea del ticket por línea.</string>
+    <string name="parser_use_text">Usar texto</string>
+    <string name="parser_clear_sample">Quitar</string>
+    <string name="parser_test_failed">No se pudo leer texto de ese archivo.</string>
+    <string name="parser_total_found_adds">Total %1$s · cuadra</string>
+    <string name="parser_store_is">Tienda: %1$s</string>
+    <string name="parser_no_store">Sin tienda</string>
+    <string name="parser_no_date">Sin fecha</string>
+    <string name="parser_text_matches">Texto identificativo encontrado</string>
+    <string name="parser_show_text">Mostrar el texto del ticket</string>
+    <string name="scanned_text_title">Texto del ticket</string>
+    <string name="copy_text">Copiar</string>
+    <string name="close_text">Cerrar</string>
+    <string name="parser_results_title">¿Qué resultado es el bueno?</string>
+    <string name="parser_results_hint">No se reconoció la tienda, así que se probó cada lector con este ticket. Elige el que mejor lo lee. A continuación revisas las líneas.</string>
+    <string name="parser_best">Mejor opción</string>
+    <string name="parser_adds_up">Cuadra con el total</string>
+    <string name="parser_no_total">Total no encontrado</string>
+    <string name="parser_short">Faltan %1$s para el total</string>
+    <string name="parser_over">Sobran %1$s sobre el total</string>
+    <string name="parser_store_date">Tienda y fecha encontradas</string>
+    <string name="parser_store_found">Tienda encontrada</string>
+    <string name="parser_date_found">Fecha encontrada</string>
+    <string name="parser_no_store_date">Sin tienda ni fecha</string>
+    <string name="parser_timed_out">Un patrón fue demasiado lento</string>
+    <string name="parser_read_nothing">No leyó nada de este ticket</string>
+    <string name="parser_assign_title">Usar %1$s para esta tienda a partir de ahora</string>
+    <string name="parser_assign_hint">Se asigna a la tienda para la que guardes este ticket. Puedes cambiarlo cuando quieras en los ajustes de la tienda.</string>
+    <string name="parser_continue">Continuar con %1$s</string>
+    <string name="parser_scores_hint">Las puntuaciones solo comparan lo bien que cada lector leyó este ticket. No se guarda nada hasta que lo revises.</string>
+    <string name="selected">Seleccionado</string>
+    <string name="store_parser">Lector de tickets</string>
+    <string name="store_parser_none">Ninguno (probar todos)</string>
+    <string name="store_parser_hint">Sin uno, el escáner prueba todos los lectores y te pide elegir.</string>
+    <plurals name="parser_lines">
+        <item quantity="one">%d línea</item>
+        <item quantity="other">%d líneas</item>
+    </plurals>
+    <plurals name="parser_lines_read">
+        <item quantity="one">%d línea leída</item>
+        <item quantity="other">%d líneas leídas</item>
+    </plurals>
+    <plurals name="parser_more_lines">
+        <item quantity="one">+ %d línea más</item>
+        <item quantity="other">+ %d líneas más</item>
+    </plurals>
+    <string name="already_on_list">Ya está en la lista</string>
+    <plurals name="add_n_items">
+        <item quantity="one">Añadir %d artículo</item>
+        <item quantity="other">Añadir %d artículos</item>
+    </plurals>
+
+    <!-- Search, filter and sort on the lists tab, stores tab and store detail -->
+    <string name="search_lists">Buscar listas</string>
+    <string name="search_stores">Buscar tiendas</string>
+    <string name="search_store_products">Buscar productos en esta tienda</string>
+    <string name="lists_no_matches">Ninguna lista coincide.</string>
+    <string name="stores_no_matches">Ninguna tienda coincide.</string>
+    <string name="store_no_matches">Ningún producto coincide.</string>
+    <string name="sort_total">total</string>
+    <string name="sort_items">artículos</string>
+    <string name="sort_most_products">más productos</string>
+    <string name="sort_oldest_update">actualización más antigua</string>
+    <string name="sort_price_gap">diferencia de precio</string>
+    <string name="filter_stale_only">Solo desactualizadas</string>
+    <string name="list_copy_suffix">copia</string>
+    <string name="name_times_amount">%1$s × %2$s</string>
+    <string name="decrease_quantity_of">Disminuir la cantidad de %1$s</string>
+    <string name="edit_quantity_of">Editar la cantidad de %1$s</string>
+    <string name="amount_bought_hint">La cantidad realmente comprada. El precio por unidad no cambia.</string>
+    <string name="quantity_below_discount">Demasiado pequeña para el descuento de esta línea.</string>
+    <string name="increase_quantity_of">Aumentar la cantidad de %1$s</string>
+    <string name="select_item">Seleccionar</string>
+    <string name="plus_label">+ %1$s</string>
+    <string name="currency_change_title">¿Cambiar la moneda?</string>
+    <string name="currency_change_body">Tus precios guardados están en %1$s. Cambiar la moneda no los convierte: las mismas cantidades se mostrarán como %2$s.</string>
+    <string name="currency_change_confirm">Mostrar como %1$s</string>
+    <string name="import_currency_mismatch">Este archivo está en %1$s pero la aplicación usa %2$s. Al combinar se mantiene %2$s, así que sus importes se mostrarían en la moneda equivocada.</string>
+    <string name="shopping_ticked">%1$s marcado</string>
+    <string name="shopping_different_price">¿Otro precio u oferta?</string>
+    <string name="group_tag_repeat_note">Un producto con varias etiquetas aparece en cada una; los totales lo cuentan una vez.</string>
+    <string name="more_actions_for">Más acciones para %1$s</string>
+    <string name="remove_item_title">¿Quitar %1$s de esta lista?</string>
+    <string name="search_currency">Buscar moneda</string>
+    <string name="name_required">Nombre (obligatorio)</string>
+    <string name="tag_suggestions">Sugerencias</string>
+    <string name="chart_peak">Máximo %1$s · %2$s</string>
+    <string name="best_split_hint">Mejor reparto: el total más bajo comprando cada artículo donde es más barato.</string>
+    <string name="more_actions">Más acciones</string>
+    <string name="date_today">Hoy</string>
+    <string name="date_yesterday">Ayer</string>
+    <string name="match_first_receipts">Asocia cada línea una vez; la app la recordará la próxima vez</string>
+    <string name="price_history">Historial de precios</string>
+    <string name="full_history">Historial completo</string>
+    <string name="all_stores">Todas las tiendas</string>
+    <string name="stat_lowest">Mínimo</string>
+    <string name="stat_highest">Máximo</string>
+    <string name="stat_average">Media</string>
+    <string name="stat_latest">Último</string>
+    <string name="stat_change_since">%1$s (%2$s) desde %3$s</string>
+    <string name="stat_no_change">Sin cambios desde %1$s</string>
+    <string name="stat_vs_lowest">Último frente al mínimo histórico</string>
+    <string name="stat_vs_average">Último frente a la media</string>
+    <string name="stat_at_lowest">En el precio más bajo</string>
+    <string name="stat_last_change">Último cambio</string>
+    <string name="history_offer_hint">Los puntos huecos son ofertas</string>
+    <string name="history_chart_summary">Historial de precios, %1$d precios. Mínimo %2$s, máximo %3$s, último %4$s.</string>
+    <string name="history_empty">Aún no hay suficientes precios para dibujar un historial.</string>
+    <string name="range_1w">1 semana</string>
+    <string name="range_1m">1 mes</string>
+    <string name="range_3m">3 meses</string>
+    <string name="range_custom">Personalizado</string>
+    <string name="history_period">Periodo</string>
+    <string name="history_period_change">Cambiar</string>
+    <plurals name="history_period_prices">
+        <item quantity="one">%d precio</item>
+        <item quantity="other">%d precios</item>
+    </plurals>
+    <string name="history_period_note">Las estadísticas solo cubren el periodo elegido.</string>
+    <string name="history_period_empty">No se registraron precios en este periodo.</string>
+    <string name="history_show_all">Mostrar todo</string>
+    <string name="range_1y">1 año</string>
+    <string name="range_all">Todo</string>
+    <string name="sold_by_weight">Precio por unidad de medida</string>
+    <string name="sold_by_weight_hint">El precio es por kg, litro, metro, docena… y la cantidad se mide en caja.</string>
+    <string name="amount_label">Cantidad estimada (%1$s)</string>
+    <string name="amount_hint">Basta con una estimación: la cantidad real se indica al comprar.</string>
+    <string name="estimate_note">Incluye productos con precio por unidad de medida: el total real depende de la cantidad en caja.</string>
+    <string name="expected_per">Previsto %1$s / %2$s</string>
+    <string name="weight_with_unit_label">Cantidad (%1$s)</string>
+    <string name="total_paid_with_currency">Total pagado (%1$s)</string>
+    <string name="weighed_hint">Indica la cantidad y el total del ticket. Sin total se usa el precio previsto por unidad.</string>
+    <string name="price_per_with_currency">Precio por %2$s (%1$s)</string>
+    <string name="priced_per_unit_label">Unidad (kg, L, m, docena…)</string>
+    <string name="priced_per_unit_hint">Un precio corresponde a una de estas unidades</string>
+    <string name="error_unit">Indica la unidad a la que corresponde el precio</string>
+    <string name="edit_purchase">Editar compra</string>
+    <string name="use_lines_sum">Usar la suma de las líneas (%1$s)</string>
+    <string name="purchase_shopping_edit_hint">Esta compra viene de una lista de la compra. Si cambias en la lista la cantidad de uno de sus artículos, o lo desmarcas o vuelves a marcarlo, se sobrescribe lo que hayas editado de ese artículo.</string>
+    <string name="change_product">Cambiar producto</string>
+    <string name="unit_price_with_currency">Precio por unidad (%1$s)</string>
+    <string name="remove_line">Quitar línea</string>
+    <string name="line_invalid">Introduce una cantidad, un precio por unidad y un total de línea.</string>
+    <string name="edit_needs_line">Una compra necesita al menos una línea. Para quitarla, elimina la compra.</string>
+    <string name="edit_needs_total">Introduce el total.</string>
+    <string name="discard_edits_title">¿Descartar los cambios?</string>
+    <string name="edit_prices_hint">Al guardar también se actualiza el historial de precios.</string>
+    <string name="after_trip_keep">Recurrente</string>
+    <string name="after_trip_skip">Omitir lo comprado</string>
+    <string name="after_trip_delete">Borrar lo comprado</string>
+    <string name="after_trip_keep_hint">Lo comprado sigue en la lista, listo para la próxima compra.</string>
+    <string name="after_trip_skip_hint">Lo comprado sigue en la lista como omitido.</string>
+    <string name="after_trip_delete_hint">Lo comprado se quita de la lista.</string>
+    <string name="after_trip_prefix">Tras la compra: %1$s</string>
+    <string name="after_trip_default">Predeterminado (%1$s)</string>
+    <string name="finish_trip_title">Terminar compra</string>
+    <string name="finish_trip_once">Esta elección solo se aplica a esta compra.</string>
+    <string name="default_after_trip">Tras la compra</string>
+    <string name="default_after_trip_hint">Qué pasa con lo comprado en las listas sin una opción propia.</string>
+    <plurals name="finish_trip_bought">
+        <item quantity="one">%d artículo comprado.</item>
+        <item quantity="other">%d artículos comprados.</item>
+        <item quantity="many">%d artículos comprados.</item>
+    </plurals>
+    <string name="finish_differently">Terminar de otra forma…</string>
+    <string name="finish_options">Opciones para terminar</string>
+
+    <!-- Bulk actions on price records and purchases -->
+    <string name="bulk_offer_button">Oferta</string>
+    <plurals name="bulk_offer_title">
+        <item quantity="one">Oferta o normal para %d precio</item>
+        <item quantity="many">Oferta o normal para %d precios</item>
+        <item quantity="other">Oferta o normal para %d precios</item>
+    </plurals>
+    <string name="bulk_mark_offer">Marcar como oferta</string>
+    <string name="bulk_mark_regular">Marcar como precio normal</string>
+    <plurals name="bulk_delete_prices_title">
+        <item quantity="one">¿Eliminar %d precio?</item>
+        <item quantity="many">¿Eliminar %d precios?</item>
+        <item quantity="other">¿Eliminar %d precios?</item>
+    </plurals>
+    <string name="bulk_delete_prices_body">Un precio actual puede volver a un registro anterior.</string>
+    <plurals name="bulk_price_store_title">
+        <item quantity="one">Mover %d precio a una tienda</item>
+        <item quantity="many">Mover %d precios a una tienda</item>
+        <item quantity="other">Mover %d precios a una tienda</item>
+    </plurals>
+    <plurals name="bulk_price_date_title">
+        <item quantity="one">Nueva fecha para %d precio</item>
+        <item quantity="many">Nueva fecha para %d precios</item>
+        <item quantity="other">Nueva fecha para %d precios</item>
+    </plurals>
+    <plurals name="bulk_purchase_store_title">
+        <item quantity="one">Mover %d compra a una tienda</item>
+        <item quantity="many">Mover %d compras a una tienda</item>
+        <item quantity="other">Mover %d compras a una tienda</item>
+    </plurals>
+    <plurals name="bulk_purchase_date_title">
+        <item quantity="one">Nueva fecha para %d compra; sus precios la siguen</item>
+        <item quantity="many">Nueva fecha para %d compras; sus precios las siguen</item>
+        <item quantity="other">Nueva fecha para %d compras; sus precios las siguen</item>
+    </plurals>
+    <string name="bulk_prices_follow">Su historial de precios se actualiza igual.</string>
+    <plurals name="bulk_delete_purchases_title">
+        <item quantity="one">¿Eliminar %d compra?</item>
+        <item quantity="many">¿Eliminar %d compras?</item>
+        <item quantity="other">¿Eliminar %d compras?</item>
+    </plurals>
+    <string name="bulk_delete_purchases_body">Salen de tu historial de gasto.</string>
+    <string name="bulk_delete_purchase_prices">Eliminar también los precios registrados con ellas</string>
+    <string name="bulk_still_correct">Sigue igual</string>
+    <plurals name="bulk_still_title">
+        <item quantity="one">¿Confirmar que %d precio sigue igual?</item>
+        <item quantity="many">¿Confirmar que %d precios siguen igual?</item>
+        <item quantity="other">¿Confirmar que %d precios siguen igual?</item>
+    </plurals>
+    <string name="bulk_still_body">Cada uno recibe un registro nuevo con fecha de hoy y el mismo precio.</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="price_status_any">cualquiera</string>
+    <string name="price_status_stale">antiguo</string>
+    <string name="price_status_offer">oferta</string>
+    <string name="price_status_none">sin precio</string>
+    <string name="filter_price">Precio: %1$s</string>
+    <string name="filter_best_store_any">Más barato en: cualquiera</string>
+    <string name="filter_best_store">Más barato en: %1$s</string>
+    <string name="sort_unit_price">precio por unidad</string>
+    <string name="sort_price_rise">mayor subida</string>
+    <string name="sort_added">orden de añadido</string>
+    <string name="sort_line_total">importe</string>
+    <string name="sort_newest">más recientes</string>
+    <string name="sort_date">fecha</string>
+    <string name="sort_amount">importe</string>
+    <string name="show_store_purchases">Mostrar solo esta tienda</string>
+    <string name="import_choose_other">Elegir otro…</string>
+    <string name="sort_price">precio</string>
+    <string name="group_prefix">Agrupar: %1$s</string>
+    <string name="group_store">tienda</string>
+    <string name="no_price_group">Sin precio</string>
+    <string name="skipped_group">Omitidos</string>
+    <string name="receipt_names">Nombres en tickets</string>
+    <string name="receipt_names_count">Nombres en tickets (%1$d)</string>
+    <string name="add_receipt_name">Añadir nombre de ticket</string>
+    <string name="edit_receipt_name">Editar nombre de ticket</string>
+    <string name="remove_receipt_name">Quitar nombre de ticket</string>
+    <string name="add_another_name">Añadir otro nombre</string>
+    <string name="receipt_text">Texto del ticket</string>
+    <string name="receipt_text_invalid">Usa letras o números, 200 como máximo</string>
+    <string name="receipt_matches_as">Se compara como: %1$s</string>
+    <string name="receipt_name_taken">En esta tienda este texto ahora es %1$s. Al guardar pasa a este producto.</string>
+    <string name="receipt_name_product">Producto</string>
+    <string name="choose_a_product_label">Elegir un producto</string>
+    <string name="line_names_hint">Al guardar el ticket se recuerdan estos textos para este producto en esta tienda. Los nombres ya recordados se mantienen: quítalos en la pantalla del producto o de la tienda.</string>
+    <string name="line_remember_as">Recordar como: %1$s</string>
+    <string name="line_not_remembered">No se recordará ningún nombre para esta línea</string>
+    <string name="receipt_names_empty_product">Aún no hay ninguno. Se añaden al escanear tickets, o añade uno tú.</string>
+    <string name="receipt_names_empty_store">Aún no hay nombres recordados en esta tienda. Se añaden al escanear tickets, o añade uno tú.</string>
+    <string name="receipt_names_no_matches">Ningún nombre coincide</string>
+    <string name="search_receipt_names">Buscar nombres de ticket</string>
+    <string name="remove_receipt_name_title">¿Quitar este nombre de ticket?</string>
+    <string name="remove_receipt_name_body">«%1$s» dejará de reconocerse en %2$s.</string>
+</resources>
