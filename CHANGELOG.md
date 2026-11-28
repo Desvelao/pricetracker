@@ -7,6 +7,9 @@ workflow publishes the matching section as the GitHub Release notes.
 
 ## [Unreleased]
 
+### Fixed
+- Sync server: the Docker health check no longer reports a working server as unhealthy.
+
 ## [0.1.0] - 2026-11-28
 
 First release.
