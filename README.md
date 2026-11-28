@@ -2,7 +2,7 @@
 
 A native, offline Android app that records what products cost at each store, shows the lowest current price, keeps
 the price history, and works out the cheapest way to buy a shopping list. Local storage first: no account and no network unless you choose the optional sync build.
-See `docs/USER_MANUAL.md` for the user manual (sync-only features are marked 🌐), `PLAN.md` for the design and roadmap; `AGENTS.md` for developer notes.
+See `docs/USER_MANUAL.md` for the user manual (sync-only features are marked 🌐), `AGENTS.md` for developer notes.
 
 ## Build and run
 

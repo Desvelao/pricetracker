@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI coding agents working in this repository. `README.md` is for humans; `PLAN.md` is the original plan.
+Guidance for AI coding agents working in this repository. `README.md` is for humans.
 Phases 0 to 5 are implemented (5 = the sync server and the `sync` app flavour); phase 6 is not.
 A web UI for the sync server is planned but not built: see `SERVER_UI_PLAN.md`.
 

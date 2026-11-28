@@ -13,7 +13,7 @@ class ListCalculatorTest {
     private fun p(store: String, cents: Long, stale: Boolean = false) =
         CurrentPrice(store, cents, day, isOffer = false, stale = stale, recordId = "$store$cents")
 
-    // The table in PLAN.md: milk x6, olive oil x1, coffee x2 over stores A, B, C (C has no coffee price).
+    // Example table: milk x6, olive oil x1, coffee x2 over stores A, B, C (C has no coffee price).
     private val prices = mapOf(
         "milk" to listOf(p("A", 95), p("B", 89), p("C", 105)),
         "oil" to listOf(p("A", 850), p("B", 920), p("C", 795)),
