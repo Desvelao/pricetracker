@@ -10,8 +10,9 @@ jobs:
         run: docker volume create brain-training-androind_gradle-cache
       - name: Build the toolchain image
         run: docker compose build
+      # The make targets run the containers as the runner's user, which owns the checkout.
       - name: Build, test, lint
-        run: docker compose run --rm -e UID=$(id -u) dev ./gradlew :core:domain:test testDebugUnitTest testOfflineDebugUnitTest testSyncDebugUnitTest lint assembleDebug --console=plain
+        run: make check build
       - uses: actions/upload-artifact@v4
         with:
           name: debug-apks
@@ -23,6 +24,6 @@ jobs:
       - run: docker volume create brain-training-androind_gradle-cache
       - run: docker compose build dev
       - name: Server tests
-        run: docker compose run --rm -e UID=$(id -u) server-dev ./gradlew test --console=plain
+        run: make server-test
       - name: Build the server image
         run: docker compose build server

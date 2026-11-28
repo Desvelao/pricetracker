@@ -3,6 +3,10 @@
 # App parameters (APP_NAME, APP_ID, APP_URL, APP_VERSION_NAME, APP_VERSION_CODE) are read from the
 # environment, so:  APP_URL=https://example.com make dev
 
+# docker-compose.yml runs the containers as $UID:$GID so they can write to the checkout. Shells do not export these.
+export UID := $(shell id -u)
+export GID := $(shell id -g)
+
 RUN    ?= docker compose run --rm dev
 # The app's Gradle build lives in android/: the dev container starts there, a host run (RUN=) changes into it.
 ANDROID = $(if $(strip $(RUN)),$(RUN),cd android &&)
