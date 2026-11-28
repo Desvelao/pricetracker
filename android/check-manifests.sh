@@ -3,9 +3,15 @@
 # Run from android/ (make check-manifests does this inside the dev container).
 set -eu
 
-./gradlew -q processOfflineDebugMainManifest processOfflineReleaseMainManifest processSyncReleaseMainManifest
+# process<Variant>Manifest writes intermediates/merged_manifests/<variant>/ (the ...MainManifest tasks do not).
+./gradlew -q processOfflineDebugManifest processOfflineReleaseManifest processSyncReleaseManifest
 
 manifest() { find "app/build/intermediates/merged_manifests/$1" -name AndroidManifest.xml | head -1; }
+
+# A manifest that cannot be found must fail the check, never pass it.
+for variant in offlineDebug offlineRelease syncRelease; do
+  [ -f "$(manifest "$variant")" ] || { echo "FAIL: no merged manifest for $variant"; exit 1; }
+done
 
 for variant in offlineDebug offlineRelease; do
   if grep -E "android.permission.INTERNET" "$(manifest "$variant")"; then

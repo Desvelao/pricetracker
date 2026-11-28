@@ -13,6 +13,8 @@ jobs:
       # The make targets run the containers as the runner's user, which owns the checkout.
       - name: Build, test, lint
         run: make check build
+      - name: Check the offline build has no network access
+        run: make check-manifests
       - uses: actions/upload-artifact@v4
         with:
           name: debug-apks
