@@ -99,7 +99,10 @@ class AddPriceViewModel @Inject constructor(
     val snapshot: StateFlow<Snapshot?> = book.snapshot.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val form = MutableStateFlow(AddPriceForm(productId = handle["productId"], storeId = handle["storeId"]))
     private var prefilled = false
-    /** Set while a save runs: prices are append-only, so a second tap must not insert a second identical row. */
+    /**
+     * Set when a save starts and cleared only if it fails (success closes the screen): prices are append-only, so a
+     * second tap must not insert a second identical row, even after the first save has finished.
+     */
     private var saving = false
 
     /** Prefill once the data is loaded: a record being corrected, or a likely store for a new price. */
@@ -148,12 +151,14 @@ class AddPriceViewModel @Inject constructor(
         if (saving) return
         saving = true
         viewModelScope.launch {
+            var saved = false
             try {
                 if (recordId != null) prices.correct(recordId, cents, f.date, f.isOffer, f.offerEnd)
                 else prices.add(pid, sid, cents, snap.settings.currency, f.date, f.isOffer, f.offerEnd, pack)
+                saved = true
                 onDone()
             } finally {
-                saving = false
+                if (!saved) saving = false
             }
         }
     }
