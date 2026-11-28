@@ -4,6 +4,25 @@ A native, offline Android app that records what products cost at each store, sho
 the price history, and works out the cheapest way to buy a shopping list. Local storage first: no account and no network unless you choose the optional sync build.
 See `docs/USER_MANUAL.md` for the user manual (sync-only features are marked 🌐), `AGENTS.md` for developer notes.
 
+## Screenshots
+
+Taken with invented data.
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/products.png" width="200" alt="Products with their lowest current price"><br>Products</td>
+<td align="center"><img src="docs/screenshots/product-history.png" width="200" alt="Price history of a product by store"><br>Price history</td>
+<td align="center"><img src="docs/screenshots/shopping-list.png" width="200" alt="Shopping list with best split and two-store plan"><br>Shopping list</td>
+<td align="center"><img src="docs/screenshots/shopping-mode.png" width="200" alt="Shopping mode with ticked items"><br>Shopping mode</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/receipt-review.png" width="200" alt="Receipt review with matched lines"><br>Receipt review</td>
+<td align="center"><img src="docs/screenshots/spending.png" width="200" alt="Spending by month and store"><br>Spending</td>
+<td align="center"><img src="docs/screenshots/stores.png" width="200" alt="Stores"><br>Stores</td>
+<td align="center"><img src="docs/screenshots/sync-setup.png" width="200" alt="Sync setup in the sync build"><br>Sync setup (sync build)</td>
+</tr>
+</table>
+
 ## Build and run
 
 Only Docker is needed on the host.

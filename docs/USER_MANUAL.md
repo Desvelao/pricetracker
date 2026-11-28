@@ -52,6 +52,8 @@ Set your **currency** (one per installation), **language** and **theme** (System
 
 ## 2. Products
 
+<img src="screenshots/products.png" width="220" alt="Products tab">
+
 * **Add / edit / delete**: tap **Product** on the Products tab. A product has a name, brand, category, notes, package
   size and unit (g, kg, ml, L, unit...), and an optional photo.
 * **Priced per unit of measure**: for goods sold loose, such as fruit by the kg, set size 1 and a unit such as kg, L,
@@ -69,6 +71,8 @@ Set your **currency** (one per installation), **language** and **theme** (System
 Deleting a product hides its prices and removes it from lists.
 
 ## 3. Prices
+
+<img src="screenshots/product-history.png" width="220" alt="Prices by store and price history">
 
 * **Add a price**: open a product and tap **Add price**, or use the quick-add button on the product row. Pick the store,
   date and price. A price can also have its own pack size.
@@ -90,6 +94,8 @@ Deleting a product hides its prices and removes it from lists.
 
 ## 4. Stores
 
+<img src="screenshots/stores.png" width="220" alt="Stores tab">
+
 Add stores on the **Stores** tab. Each store shows how many products have prices there, when it was last updated and
 whether it is the cheapest for the product you are looking at.
 
@@ -97,6 +103,8 @@ A store can have an optional **category** (for example "Pharmacy"). A store with
 "Prices by store" for items of that category. Leave it empty for a general store.
 
 ## 5. Shopping lists
+
+<img src="screenshots/shopping-list.png" width="220" alt="A shopping list with its totals">
 
 Create lists on the **Lists** tab and add products (or create a new product on the spot). Set a quantity for each
 item. For products priced per kg or L you set an estimated amount.
@@ -117,6 +125,8 @@ include or remove them together.
 
 ## 6. Shopping mode
 
+<img src="screenshots/shopping-mode.png" width="220" alt="Shopping mode">
+
 Tap **Start shopping mode** on a list and choose the store you are in. The list shows the expected price of each item.
 
 * Tick items as you put them in the basket. A hint tells you if another store is cheaper.
@@ -125,6 +135,8 @@ Tap **Start shopping mode** on a list and choose the store you are in. The list 
 * Ticked items become a purchase in your **Spending** history (one per list, store and day).
 
 ## 7. Scanning receipts
+
+<img src="screenshots/receipt-review.png" width="220" alt="Reviewing a scanned receipt">
 
 Add prices and spending from a paper or digital receipt.
 
@@ -148,6 +160,8 @@ Good to know:
   against a real receipt. The built-in *Generic* parser is used when none is assigned.
 
 ## 8. Spending
+
+<img src="screenshots/spending.png" width="220" alt="Spending tab">
 
 The **Spending** tab shows how much you spent per month, a chart of the last 12 months, a breakdown **by store** and
 the list of purchases (from receipts and from shopping mode). Tap a purchase to see its lines or delete it. Deleting a
@@ -197,6 +211,8 @@ The phone keeps its own full copy and works without a connection; sync just catc
 until you set it up.**
 
 ### Set up
+
+<img src="screenshots/sync-setup.png" width="220" alt="Sync setup dialog">
 
 1. Open **Settings > Sync > Set up sync**.
 2. Enter the **Server address**. It must start with `https://` (for example `https://prices.example.com`).
