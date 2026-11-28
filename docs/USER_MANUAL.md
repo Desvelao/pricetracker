@@ -155,7 +155,7 @@ Good to know:
 * If you already ticked the same shop trip in shopping mode, the review offers to **replace** that purchase so you do
   not count it twice. A receipt with the same store, day and total triggers a duplicate warning.
 * **Keep receipt photos** (Settings, off by default) keeps a small copy of the photo with each purchase. Receipt photos
-  stay on the phone and are not in backups.
+  never sync. A backup includes them unless you untick that when you export.
 * **Receipt parsers** (Settings): describe how a shop lays out its receipt, assign a parser to a store and test it
   against a real receipt. The built-in *Generic* parser is used when none is assigned.
 
@@ -175,8 +175,8 @@ purchase removes it from spending but keeps the prices it added.
 
 ## 9. Import a list from text
 
-In **Settings > Import** (or by sharing text to the app, for example from a Google Keep note) paste one product per
-line. Checkbox marks and quantities such as "2x milk" are understood. A review screen shows which lines match existing
+Tap **Import** on the Products tab and paste one product per line, or share text to the app (for example from a
+Google Keep note). Checkbox marks and quantities such as "2x milk" are understood. A review screen shows which lines match existing
 products, which are new and which are skipped; you can also add them to a shopping list and tag new products.
 
 ## 10. Duplicate products
@@ -189,8 +189,8 @@ is deleted. This cannot be undone from the app.
 
 In **Settings > Backup and export**:
 
-* **Export backup**: saves everything to a JSON file you choose where to keep (including product photos, but not
-  receipt photos).
+* **Export backup**: saves everything to a ZIP file you choose where to keep, including product photos and, unless
+  you untick them, kept receipt photos. Older JSON backups still import.
 * **Import backup**: **Merge** keeps both sets, and the newer edit wins; a delete beats an older edit. **Replace
   everything** erases this phone's data first. 🌐 Replace is switched off while sync is on, because deleted rows would
   come back from the server; use Merge.
@@ -199,8 +199,8 @@ In **Settings > Backup and export**:
 
 ## 12. Settings
 
-Currency, stale-after days, theme, language, receipt photo setting, receipt parsers, backup and export, import from
-text, and About (version). 🌐 The sync build adds **Sync**.
+Currency, stale-after days, theme, language, receipt photo setting, receipt parsers, backup and export, and About
+(version). 🌐 The sync build adds **Sync**.
 
 ## 13. 🌐 Sync (sync build only)
 

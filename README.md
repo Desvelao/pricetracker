@@ -23,6 +23,26 @@ Taken with invented data.
 </tr>
 </table>
 
+## Download
+
+Get the APKs from [Releases](https://github.com/Desvelao/pricetracker/releases) (Android 8.0 or newer). Each release has
+both builds (see [Two builds, one app](#two-builds-one-app)):
+
+| File | What it is |
+|---|---|
+| `pricetracker-offline-<version>.apk` | The default app, with no internet permission |
+| `pricetracker-sync-<version>.apk` | The same app plus sync with your own server |
+| `*.aab`, `*-mapping.txt` | App bundles for stores, and the R8 maps to read crash traces; not needed to install |
+| `SHA256SUMS` | Checksums of the files above |
+
+To check a download, run this in the folder that holds it and `SHA256SUMS`:
+
+```bash
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+Open the APK on the phone and allow installation from that source when Android asks.
+
 ## Build and run
 
 Only Docker is needed on the host.
