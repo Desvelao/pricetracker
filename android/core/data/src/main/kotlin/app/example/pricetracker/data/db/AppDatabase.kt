@@ -6,8 +6,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Schema v7 (history squashed to v1 on 2026-11-14; v2 adds receipt parsers, v3 list_item.disabled, v4 product.mergedInto,
- * v5 product.pricedPerUnit and list_item.amount, v6 shopping_list.afterTrip, v7 shopping_list.afterTripOverride). Never use destructive migration: every change needs a version bump and a
+ * Schema v8 (history squashed to v1 on 2026-11-14; v2 adds receipt parsers, v3 list_item.disabled, v4 product.mergedInto,
+ * v5 product.pricedPerUnit and list_item.amount, v6 shopping_list.afterTrip, v7 shopping_list.afterTripOverride, v8 product_link). Never use destructive migration: every change needs a version bump and a
  * real Migration, and the exported schema in core/data/schemas is committed.
  */
 @Database(
@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ProductEntity::class, StoreEntity::class, PriceRecordEntity::class,
         BarcodeEntity::class, TagEntity::class, ShoppingListEntity::class, ListItemEntity::class,
         PurchaseEntity::class, PurchaseLineEntity::class, ReceiptAliasEntity::class, ReceiptParserEntity::class,
+        ProductLinkEntity::class,
         SyncOutboxEntity::class, SyncStateEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,6 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun purchases(): PurchaseDao
     abstract fun aliases(): AliasDao
     abstract fun parsers(): ParserDao
+    abstract fun productLinks(): ProductLinkDao
     abstract fun sync(): SyncDao
 
     companion object {
@@ -89,13 +91,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+        /** v8: links from a product to a followed feed's product (synced). */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS product_link (id TEXT NOT NULL, localProductId TEXT NOT NULL, sourceUser TEXT NOT NULL, " +
+                        "remoteProductId TEXT NOT NULL, included INTEGER NOT NULL DEFAULT 1, createdAt INTEGER NOT NULL, " +
+                        "updatedAt INTEGER NOT NULL, deletedAt INTEGER, PRIMARY KEY(id))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_product_link_localProductId ON product_link (localProductId)")
+                createSyncTriggers(db) // CREATE TRIGGER IF NOT EXISTS: only the new table's triggers are added
+            }
+        }
 
-        /** Room table name to protocol table name, for every table that syncs. */
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+
+        /** Room table name to sync type name, for every table that syncs. */
         val SYNC_TABLES = mapOf(
             "product" to "product", "store" to "store", "price_record" to "price", "barcode" to "barcode",
             "product_tag" to "tag", "shopping_list" to "list", "list_item" to "item", "purchase" to "purchase",
             "purchase_line" to "purchase_line", "receipt_alias" to "alias", "receipt_parser" to "parser",
+            "product_link" to "product_link",
         )
 
         /** Fresh installs get the state row and triggers here; upgrades that add a synced table call createSyncTriggers. */
@@ -110,10 +126,16 @@ abstract class AppDatabase : RoomDatabase() {
 
         /**
          * Queues a row for pushing whenever it is inserted or updated while sync is enabled and no pulled rows are being
-         * applied. Soft delete is an UPDATE, so deletes sync too. Room's schema check ignores triggers.
+         * applied. Soft delete is an UPDATE, so deletes sync too. Room's schema check ignores triggers. Only tables that
+         * exist get triggers, so each migration that adds a synced table calls this again.
          */
         fun createSyncTriggers(db: SupportSQLiteDatabase) {
+            // A migration to an older version runs this before later tables exist: they get their triggers later.
+            val existing = db.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { c ->
+                buildSet { while (c.moveToNext()) add(c.getString(0)) }
+            }
             for ((table, name) in SYNC_TABLES) {
+                if (table !in existing) continue
                 for ((suffix, event) in listOf("ai" to "INSERT", "au" to "UPDATE")) {
                     db.execSQL(
                         "CREATE TRIGGER IF NOT EXISTS sync_${table}_$suffix AFTER $event ON $table " +

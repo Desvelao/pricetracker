@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import app.example.pricetracker.ui.shareText
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -183,6 +184,9 @@ fun AddPriceScreen(onClose: () -> Unit, vm: AddPriceViewModel = hiltViewModel())
     val readyToType = s != null && !editing && form.productId != null && form.storeId != null
     LaunchedEffect(readyToType) { if (readyToType) { runCatching { priceFocus.requestFocus() }; keyboard?.show() } }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val share = app.example.pricetracker.ui.rememberShareTexts(s?.settings?.currency ?: "EUR")
+
     Scaffold(topBar = { BackTopBar(stringResource(if (editing) R.string.edit_price else R.string.add_price), onClose) }) { pad ->
         if (s == null) return@Scaffold
         val locale = currentLocale()
@@ -245,6 +249,23 @@ fun AddPriceScreen(onClose: () -> Unit, vm: AddPriceViewModel = hiltViewModel())
                 onClearEnd = { vm.update { it.copy(offerEnd = null) } }, spacing = 16.dp,
             )
             Button(onClick = { vm.save(onClose) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save_price)) }
+            // The share sheet opens only once the price is saved; a form with errors shows them and shares nothing.
+            if (!editing) androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    val product = form.productId?.let { s.productById[it] }
+                    val cents = app.example.pricetracker.domain.Money.parseCents(form.priceText)
+                    val storeId = form.storeId
+                    val text = if (product != null && cents != null && storeId != null) share.newPrice(
+                        s, product, storeId, cents, form.date, form.isOffer, form.offerEnd,
+                        form.packSizeText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 },
+                    ) else null
+                    vm.save {
+                        if (product != null && text != null) context.shareText(product.name, text)
+                        onClose()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.save_and_share)) }
         }
         if (pickDate) DateDialog(form.date, onDismiss = { pickDate = false }, onPick = { d -> vm.update { it.copy(date = d) }; pickDate = false })
         if (pickEnd) DateDialog(form.offerEnd ?: form.date, onDismiss = { pickEnd = false }, onPick = { d -> vm.update { it.copy(offerEnd = d) }; pickEnd = false })

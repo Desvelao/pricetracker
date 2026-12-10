@@ -86,6 +86,7 @@ import app.example.pricetracker.ui.TagEditor
 import kotlinx.coroutines.launch
 import app.example.pricetracker.domain.CurrentPrice
 import app.example.pricetracker.domain.PriceResolver
+import app.example.pricetracker.domain.RemoteMatcher
 import app.example.pricetracker.domain.Product
 import app.example.pricetracker.ui.LocalPriceColors
 import app.example.pricetracker.receipt.ReceiptSourceSheet
@@ -102,6 +103,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+
+/** A followed feed's product, shown like one of this user's products (its price, unit price) for filtering. */
+data class FeedRow(val remote: app.example.pricetracker.domain.RemoteProduct, val row: ProductRow)
+
+data class FeedState(
+    val rows: List<FeedRow>,
+    val total: Int,
+    val filters: ProductsFilters,
+    /** Feed stores that price something, as (remote store id, name). */
+    val stores: List<Pair<String, String>>,
+    val categories: List<String>,
+) {
+    /** Filters other than the search (shared with Mine) and the sort. */
+    val narrowed: Boolean get() = filters.storeFilter != null || filters.categoryFilter != null || filters.price != PriceStatus.ANY
+}
 
 data class ProductRow(
     val product: Product,
@@ -124,13 +140,66 @@ data class ProductsState(
     /** Product ids chosen for a bulk action; empty outside selection mode. */
     val selected: Set<String> = emptySet(),
     val selecting: Boolean = false,
+    /** The user's own feeds (sync build), the feeds that hold products, and which feeds each product is in. */
+    val feeds: List<app.example.pricetracker.domain.OwnFeed> = emptyList(),
+    val feedsInUse: List<app.example.pricetracker.domain.OwnFeed> = emptyList(),
+    val feedMarks: Map<String, List<app.example.pricetracker.domain.OwnFeed>> = emptyMap(),
 )
 
 @HiltViewModel
 class ProductsViewModel @Inject constructor(
     book: PriceBook, catalog: CatalogRepository, private val merger: ProductMerger, private val bulk: ProductBulkEditor,
-    private val settings: SettingsRepository,
+    private val settings: SettingsRepository, private val gate: SyncGate,
+    private val feedImport: app.example.pricetracker.data.repo.FeedImport,
 ) : ViewModel() {
+    /** Signed in to a sync server (sync build): followed feeds and pull to refresh are offered. */
+    val signedIn = gate.active.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val syncing = gate.syncing.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    fun refresh() = gate.requestSync()
+
+    /** Showing the products of followed feeds instead of this user's own. */
+    val feedsMode = MutableStateFlow(false)
+
+    /** The Feeds view's own filters (store, price, category, sort); the search box is shared with Mine. */
+    private val feedFilters = MutableStateFlow(ProductsFilters())
+    fun setFeedStore(id: String?) { feedFilters.value = feedFilters.value.copy(storeFilter = id) }
+    fun setFeedCategory(c: String?) { feedFilters.value = feedFilters.value.copy(categoryFilter = c) }
+    fun setFeedPrice(p: PriceStatus) { feedFilters.value = feedFilters.value.copy(price = p) }
+    fun setFeedSort(s: ProductSort) { feedFilters.value = feedFilters.value.copy(sort = s) }
+    fun clearFeedFilters() { feedFilters.value = ProductsFilters(sort = feedFilters.value.sort) }
+
+    /** Followed feeds' products as rows (their cheapest current price, or the chosen store's), filtered like Mine. */
+    // Lazy: it reads [filters] and [locale], declared further down.
+    val feedState by lazy { combine(book.snapshot, filters, feedFilters, locale) { snap, mine, chosen, loc ->
+        val f = chosen.copy(query = mine.query)
+        val names = nameOrder(loc)
+        val current = RemoteMatcher.currentByRemoteProduct(snap.remote, snap.today)
+        val all = snap.remote.products.map { r ->
+            val product = Product(
+                r.id, r.name, brand = r.brand, packSize = r.packSize, packUnit = r.packUnit, pricedPerUnit = r.pricedPerUnit,
+                category = r.category, barcodes = r.barcodes,
+            )
+            val list = current[r.id].orEmpty()
+            val head = if (f.storeFilter != null) list.firstOrNull { it.storeId == f.storeFilter } else list.firstOrNull()
+            FeedRow(r, ProductRow(product, head, head?.let { snap.storeName(it.storeId) }, null, head?.let { PriceResolver.unitPrice(it, product) }))
+        }
+        val shown = filterProducts(all.map { it.row }, f, names).map { it.product.id }
+        val byId = all.associateBy { it.remote.id }
+        FeedState(
+            rows = shown.mapNotNull { byId[it] }, total = all.size, filters = f,
+            stores = current.values.flatten().map { it.storeId }.distinct()
+                .map { it to (snap.remoteStoreById[it]?.name ?: "") }.sortedWith { a, b -> names.compare(a.second, b.second) },
+            categories = snap.remote.products.mapNotNull { it.category }.distinct().sortedWith(names),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null) }
+
+    /** Copies a feed product into this user's products, linked (its prices count). */
+    fun addFromFeed(remote: app.example.pricetracker.domain.RemoteProduct, onAdded: (String) -> Unit) {
+        viewModelScope.launch { onAdded(feedImport.addFromFeed(remote)) }
+    }
+    fun linkFeed(localProductId: String, remote: app.example.pricetracker.domain.RemoteProduct) {
+        viewModelScope.launch { feedImport.link(localProductId, remote) }
+    }
     private val locale = MutableStateFlow(Locale.ROOT)
     fun setLocale(l: Locale) { locale.value = l }
     /** Every tag in use, for the suggestions in the bulk tag dialog. */
@@ -173,6 +242,12 @@ class ProductsViewModel @Inject constructor(
     fun setStore(id: String?) = filters.update { it.copy(storeFilter = id) }
     fun setCategory(c: String?) = filters.update { it.copy(categoryFilter = c) }
     fun setTag(t: String?) = filters.update { it.copy(tagFilter = t) }
+    fun setFeed(id: String?) = filters.update { it.copy(feedFilter = id) }
+    /** Adds the selected products to a feed or removes them (product rules; a store or "all" rule still keeps a product in). */
+    fun setSelectedInFeed(feedId: String, on: Boolean) {
+        val ids = selectedIds()
+        viewModelScope.launch { gate.setProductsInFeed(feedId, ids, on); selection.value = null }
+    }
     fun setFavouritesOnly(on: Boolean) = filters.update { it.copy(favouritesOnly = on) }
     fun setPrice(p: PriceStatus) = filters.update { it.copy(price = p) }
     fun setSort(s: ProductSort) { viewModelScope.launch { settings.setSort(SortKey.PRODUCTS, s) } }
@@ -181,20 +256,26 @@ class ProductsViewModel @Inject constructor(
 
     private fun MutableStateFlow<ProductsFilters>.update(block: (ProductsFilters) -> ProductsFilters) { value = block(value) }
 
-    val state = combine(book.snapshot, filters, selection, locale) { snap, chosen, sel, loc ->
-        val f = chosen.copy(sort = snap.settings.sortOf(SortKey.PRODUCTS, ProductSort.NAME))
+    val state = combine(book.snapshot, filters, selection, locale, gate.feedSetup) { snap, chosen, sel, loc, feedSetup ->
+        val marks = app.example.pricetracker.domain.FeedMembership.byProduct(feedSetup, snap.ownStoresByProduct)
+        // A feed filter whose feed is gone is ignored (the feed was deleted on another phone).
+        val feedFilter = chosen.feedFilter?.takeIf { id -> feedSetup.feeds.any { it.id == id } }
+        val f = chosen.copy(sort = snap.settings.sortOf(SortKey.PRODUCTS, ProductSort.NAME), feedFilter = feedFilter)
         val all = snap.products.map { p ->
             val head = if (f.storeFilter != null) snap.currentByProduct[p.id].orEmpty().firstOrNull { it.storeId == f.storeFilter } else snap.headline(p.id)
-            ProductRow(p, head, head?.let { snap.storeById[it.storeId]?.name }, head?.let { trend(snap, p.id, it, 30) }, head?.let { PriceResolver.unitPrice(it, p) })
+            ProductRow(p, head, head?.let { snap.storeName(it.storeId) }, head?.let { trend(snap, p.id, it, 30) }, head?.let { PriceResolver.unitPrice(it, p) })
         }
         val names = nameOrder(loc)
-        val rows = filterProducts(all, f, names)
+        val inFeed = feedFilter?.let { id -> marks.filterValues { list -> list.any { it.id == id } }.keys }
+        val rows = filterProducts(all, f, names, inFeed)
         // A bulk action only reaches rows on screen: one hidden by a filter is kept selected but not acted on.
         val visible = rows.mapTo(HashSet()) { it.product.id }
         ProductsState(
             snap, rows, snap.products.mapNotNull { it.category }.distinct().sortedWith(names), snap.allTags.sortedWith(names),
             snap.stores.map { it.id to it.name }.sortedWith { a, b -> names.compare(a.second, b.second) }, f,
             selected = sel.orEmpty().filter { it in visible }.toSet(), selecting = sel != null,
+            feeds = feedSetup.feeds, feedsInUse = feedSetup.feeds.filter { feed -> marks.values.any { list -> list.any { it.id == feed.id } } },
+            feedMarks = marks,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -218,8 +299,12 @@ fun ProductsScreen(
     onOpenStale: () -> Unit,
     onReceiptStarted: () -> Unit,
     onImportText: () -> Unit,
+    onOpenFeeds: () -> Unit = {},
     vm: ProductsViewModel = hiltViewModel(),
 ) {
+    val signedIn by vm.signedIn.collectAsStateWithLifecycle()
+    val syncing by vm.syncing.collectAsStateWithLifecycle()
+    val feedsMode by vm.feedsMode.collectAsStateWithLifecycle()
     var receiptSheet by remember { mutableStateOf(false) }
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state ?: return
@@ -229,7 +314,7 @@ fun ProductsScreen(
     val staleCount = s.snapshot.staleEntries.size
     val duplicates by vm.duplicates.collectAsStateWithLifecycle()
     var reviewDuplicates by remember { mutableStateOf(false) }
-    var bulkDialog by remember { mutableStateOf<String?>(null) } // "tags", "category" or "delete"
+    var bulkDialog by remember { mutableStateOf<String?>(null) } // "tags", "category", "feeds" or "delete"
     val locale = currentLocale()
     androidx.compose.runtime.LaunchedEffect(locale) { vm.setLocale(locale) }
     androidx.activity.compose.BackHandler(enabled = s.selecting) { vm.stopSelecting() }
@@ -269,17 +354,30 @@ fun ProductsScreen(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             if (s.selecting) {
+                // Four buttons fit one row at the normal font size; at a large one Feeds moves to a second row.
+                val feedsOwnRow = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+                val none = s.selected.isEmpty()
+                val tight = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)
+                // One line at the normal size; a large font may wrap a label rather than cut it.
+                val lines = if (feedsOwnRow) Int.MAX_VALUE else 1
+                val feedsButton: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                    OutlinedButton(onClick = { bulkDialog = "feeds" }, enabled = !none, modifier = Modifier.weight(1f), contentPadding = tight) {
+                        Text(stringResource(R.string.feeds_short), maxLines = 1)
+                    }
+                }
                 SelectionBar(
                     count = s.selected.size, onClose = vm::stopSelecting, onSelectAll = { vm.selectAll(s.rows.map { it.product.id }) },
                     windowInsets = WindowInsets(0),
+                    moreActions = if (feedsOwnRow && s.feeds.isNotEmpty()) feedsButton else null,
                 ) {
-                    val none = s.selected.isEmpty()
-                    OutlinedButton(onClick = { bulkDialog = "tags" }, enabled = !none, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.tags)) }
-                    OutlinedButton(onClick = { bulkDialog = "category" }, enabled = !none, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.category)) }
+                    OutlinedButton(onClick = { bulkDialog = "tags" }, enabled = !none, modifier = Modifier.weight(1f), contentPadding = tight) { Text(stringResource(R.string.tags), maxLines = lines) }
+                    OutlinedButton(onClick = { bulkDialog = "category" }, enabled = !none, modifier = Modifier.weight(1f), contentPadding = tight) { Text(stringResource(R.string.category), maxLines = lines) }
+                    if (!feedsOwnRow && s.feeds.isNotEmpty()) feedsButton()
                     OutlinedButton(
                         onClick = { bulkDialog = "delete" }, enabled = !none, modifier = Modifier.weight(1f),
+                        contentPadding = tight,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text(stringResource(R.string.delete)) }
+                    ) { Text(stringResource(R.string.delete), maxLines = lines) }
                 }
             } else androidx.compose.foundation.layout.FlowRow(
                 // At large font sizes the buttons drop under the title instead of squeezing it into "Produ-cts".
@@ -287,6 +385,7 @@ fun ProductsScreen(
                 verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.tab_products), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f), softWrap = false)
+                SyncStatusAction()
                 androidx.compose.material3.TextButton(onClick = onImportText) { Text(stringResource(R.string.import_text)) }
                 FilledTonalButton(onClick = { receiptSheet = true }) {
                     Icon(ReceiptIcon, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -297,6 +396,47 @@ fun ProductsScreen(
                 f.query, vm::setQuery, stringResource(R.string.search_products), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 trailing = { IconButton(onClick = onScan) { Icon(ScanIcon, contentDescription = stringResource(R.string.scan_barcode), tint = MaterialTheme.colorScheme.primary) } },
             )
+            if (signedIn && !s.selecting) FeedsModeRow(feedsMode, s.snapshot.remote.products.size) { vm.feedsMode.value = it }
+            if (signedIn && feedsMode && !s.selecting) {
+                val feed by vm.feedState.collectAsStateWithLifecycle()
+                val fs = feed
+                if (fs != null) {
+                    val ff = fs.filters
+                    // The same filters as Mine, less favourites and tags (feed products have neither).
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (fs.narrowed) ClearFiltersChip(vm::clearFeedFilters)
+                        if (fs.stores.isNotEmpty()) FilterMenu(
+                            label = ff.storeFilter?.let { id -> fs.stores.firstOrNull { it.first == id }?.second } ?: stringResource(R.string.filter_store_any),
+                            selected = ff.storeFilter != null,
+                            options = listOf<Pair<String?, String>>(null to stringResource(R.string.filter_any)) + fs.stores,
+                            current = ff.storeFilter, onPick = vm::setFeedStore,
+                        )
+                        PriceStatusMenu(ff.price, PriceStatus.entries, vm::setFeedPrice)
+                        if (fs.categories.isNotEmpty()) FilterMenu(
+                            label = ff.categoryFilter ?: stringResource(R.string.filter_category_any),
+                            selected = ff.categoryFilter != null,
+                            options = listOf<Pair<String?, String>>(null to stringResource(R.string.filter_any)) + fs.categories.map { it to it },
+                            current = ff.categoryFilter, onPick = vm::setFeedCategory,
+                        )
+                        FilterMenu(
+                            label = stringResource(R.string.sort_prefix, stringResource(sortLabel(ff.sort))),
+                            selected = false,
+                            // No price-rise sort: feed prices have no 30-day trend here.
+                            options = ProductSort.entries.filter { it != ProductSort.PRICE_RISE }.map { it to stringResource(sortLabel(it)) },
+                            current = ff.sort, onPick = vm::setFeedSort,
+                        )
+                    }
+                    RefreshBox(enabled = true, refreshing = syncing, onRefresh = vm::refresh, modifier = Modifier.weight(1f)) {
+                        FeedProductsList(
+                            snapshot = s.snapshot, rows = fs.rows, total = fs.total, money = money,
+                            onOpenProduct = onOpenProduct, onOpenFeeds = onOpenFeeds,
+                            onAdd = { r -> vm.addFromFeed(r, onOpenProduct) }, onLink = vm::linkFeed,
+                        )
+                    }
+                }
+            } else {
             // One scrolling row instead of a wrapped block: the filters no longer take half of the first screen.
             androidx.compose.foundation.layout.Row(
                 Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -320,6 +460,13 @@ fun ProductsScreen(
                     selected = f.tagFilter != null,
                     options = listOf<Pair<String?, String>>(null to stringResource(R.string.filter_any)) + s.tags.map { it to it },
                     current = f.tagFilter, onPick = vm::setTag,
+                )
+                if (s.feedsInUse.isNotEmpty()) FilterMenu(
+                    label = f.feedFilter?.let { id -> s.feeds.firstOrNull { it.id == id }?.name }?.let { stringResource(R.string.filter_feed_value, it) }
+                        ?: stringResource(R.string.filter_feed_any),
+                    selected = f.feedFilter != null,
+                    options = listOf<Pair<String?, String>>(null to stringResource(R.string.filter_any)) + s.feedsInUse.map { it.id to it.name },
+                    current = f.feedFilter, onPick = vm::setFeed,
                 )
                 if (s.categories.isNotEmpty()) FilterMenu(
                     label = f.categoryFilter ?: stringResource(R.string.filter_category_any),
@@ -366,6 +513,7 @@ fun ProductsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            RefreshBox(enabled = signedIn, refreshing = syncing, onRefresh = vm::refresh, modifier = Modifier.weight(1f)) {
             LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 groups.forEach { group ->
                     if (mode != GroupMode.NONE && group.items.isNotEmpty()) item(key = "header-${group.key}") { GroupHeader(group) }
@@ -374,6 +522,7 @@ fun ProductsScreen(
                         val id = row.product.id
                         ProductRowCard(
                             row, s.snapshot, money, showTrend = f.sort == ProductSort.PRICE_RISE, selecting = s.selecting, picked = id in s.selected,
+                            feeds = s.feedMarks[id].orEmpty(),
                             onClick = { if (s.selecting) vm.toggleSelected(id) else onOpenProduct(id) },
                             onLongClick = { if (s.selecting) vm.toggleSelected(id) else vm.startSelecting(id) },
                             onQuickAdd = { onAddPrice(id) },
@@ -383,6 +532,8 @@ fun ProductsScreen(
                     }
                 }
             }
+            } // RefreshBox
+            } // own products
         }
         if (receiptSheet) ReceiptSourceSheet(onDismiss = { receiptSheet = false }, onStarted = { receiptSheet = false; onReceiptStarted() })
         if (!s.selecting) ExtendedFloatingActionButton(
@@ -401,6 +552,10 @@ fun ProductsScreen(
             "category" -> BulkCategoryDialog(
                 count = n, known = s.categories, onDismiss = { bulkDialog = null },
                 onApply = { bulkDialog = null; vm.applyCategory(it) },
+            )
+            "feeds" -> BulkFeedDialog(
+                count = n, feeds = s.feeds, onDismiss = { bulkDialog = null },
+                onApply = { feedId, add -> bulkDialog = null; vm.setSelectedInFeed(feedId, add) },
             )
             "delete" -> {
                 var affected by remember { mutableStateOf(0) }
@@ -506,6 +661,8 @@ private fun ProductRowCard(
     onClick: () -> Unit, onLongClick: () -> Unit, onQuickAdd: () -> Unit, modifier: Modifier = Modifier,
     /** Show the price change even when there is a unit price (the list is sorted by it). */
     showTrend: Boolean = false,
+    /** The user's feeds this product is shared in (sync build). */
+    feeds: List<app.example.pricetracker.domain.OwnFeed> = emptyList(),
 ) {
     val colors = LocalPriceColors.current
     Card(
@@ -523,6 +680,7 @@ private fun ProductRowCard(
                         val fav = stringResource(R.string.favourite)
                         Text(" ★", color = colors.warning, modifier = Modifier.semantics { contentDescription = fav })
                     }
+                    FeedMark(feeds, Modifier.padding(start = 6.dp))
                 }
                 val head = row.headline
                 if (head == null) {

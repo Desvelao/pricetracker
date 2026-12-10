@@ -1,4 +1,9 @@
 [versions]
+# synckit is used from ../synckit (composite build); this version is nominal.
+synckit = "0.1.0-SNAPSHOT"
+# Same Ktor as synckit (../synckit/gradle/libs.versions.toml), for the server tests.
+ktor = "3.6.1"
+postgresql = "42.7.14"
 agp = "9.2.1"
 kotlin = "2.4.21"
 ksp = "2.3.13"
@@ -23,6 +28,11 @@ mlkitBarcode = "17.3.0"
 mlkitText = "16.0.1"
 
 [libraries]
+synckit-server = { module = "dev.synckit:synckit-server", version.ref = "synckit" }
+ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }

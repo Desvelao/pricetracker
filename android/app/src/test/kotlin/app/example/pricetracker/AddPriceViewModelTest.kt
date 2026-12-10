@@ -44,7 +44,8 @@ class AddPriceViewModelTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         catalog = CatalogRepository(db.products(), db.stores(), db.prices(), time, db)
         prices = PriceRepository(db.prices(), time)
-        book = PriceBook(catalog, prices, SettingsRepository(context), time)
+        book = PriceBook(catalog, prices, SettingsRepository(context), app.example.pricetracker.data.repo.ProductLinkRepository(db.productLinks(), time),
+            object : RemoteCatalog { override val state = kotlinx.coroutines.flow.flowOf(app.example.pricetracker.domain.RemoteState.EMPTY) }, time)
     }
 
     @After fun tearDown() = db.close()

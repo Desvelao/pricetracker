@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,6 +48,7 @@ import app.example.pricetracker.domain.receipt.AliasMatcher
 import app.example.pricetracker.domain.receipt.ReceiptAlias
 import app.example.pricetracker.ui.BackTopBar
 import app.example.pricetracker.ui.ListSearchField
+import app.example.pricetracker.ui.SEARCH_ITEM_KEY
 import app.example.pricetracker.ui.rememberNameOrder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -123,11 +127,12 @@ fun StoreAliasesScreen(storeId: String, onBack: () -> Unit, vm: AliasViewModel =
         if (s == null || store == null || all == null) return@Scaffold
         val rows = storeAliasRows(all, s.productById, storeId, order)
         val shown = filterAliasRows(rows, query)
+        val listState = rememberLazyListState()
         // The bottom space keeps the last row clear of the button.
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 88.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.padding(pad).consumeWindowInsets(pad).imePadding(), state = listState, contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 88.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (rows.isEmpty()) item { Text(stringResource(R.string.receipt_names_empty_store), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else {
-                item { ListSearchField(query, { query = it }, stringResource(R.string.search_receipt_names)) }
+                item(key = SEARCH_ITEM_KEY) { ListSearchField(query, { query = it }, stringResource(R.string.search_receipt_names), listState = listState) }
                 if (shown.isEmpty()) item { Text(stringResource(R.string.receipt_names_no_matches), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             items(shown, key = { it.alias.id }) { row ->

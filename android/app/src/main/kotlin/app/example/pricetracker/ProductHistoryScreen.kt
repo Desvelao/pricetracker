@@ -80,7 +80,7 @@ fun ProductHistoryScreen(onBack: () -> Unit, vm: ProductHistoryViewModel = hiltV
         val locale = currentLocale()
         val all = s.recordsByProduct[product.id].orEmpty()
         val stores = remember(all, s) {
-            all.map { it.storeId }.distinct().mapNotNull { id -> s.storeById[id]?.let { HistoryStore(id, it.name) } }.sortedBy { it.name }
+            all.map { it.storeId }.distinct().map { id -> HistoryStore(id, s.storeName(id)) }.sortedBy { it.name }
         }
         val (from, to) = periodBounds(period, s.today, customFrom?.let(LocalDate::ofEpochDay), customTo?.let(LocalDate::ofEpochDay))
         val records = remember(all, from, to) { filterByPeriod(all, from, to) }

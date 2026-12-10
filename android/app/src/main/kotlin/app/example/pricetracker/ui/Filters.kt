@@ -1,5 +1,13 @@
 package app.example.pricetracker.ui
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.launch
 import app.example.pricetracker.PriceStatus
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -193,11 +201,35 @@ fun TagEditor(tags: SnapshotStateList<String>, known: List<String>, modifier: Mo
     }
 }
 
-/** Search field of a list screen or picker: a clear button while there is text, then [trailing] if given. */
+/** The key of the `LazyColumn` item that holds a [ListSearchField] given a `listState`. */
+const val SEARCH_ITEM_KEY = "search"
+
+/**
+ * Search field of a list screen or picker: a clear button while there is text, then [trailing] if given.
+ * Inside a scrolling list, pass its [listState] and put the field in `item(key = SEARCH_ITEM_KEY)`: on focus the field
+ * scrolls to the top, so the matches fill the space above the keyboard instead of the content above the field.
+ */
 @Composable
-fun ListSearchField(query: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+fun ListSearchField(
+    query: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null, listState: LazyListState? = null,
+) {
+    val scope = rememberCoroutineScope()
+    // Scrolls the field's own item to the top. Needs the item on screen, which it is whenever the user can tap or type in it.
+    fun toTop() {
+        if (listState == null) return
+        listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == SEARCH_ITEM_KEY }?.index
+            ?.let { scope.launch { listState.animateScrollToItem(it) } }
+    }
+    // A tap also counts when the field is already focused (the user scrolled away and taps it again); the initial
+    // pass only observes the touch, the field still gets it.
+    val focusToTop = if (listState == null) Modifier else Modifier
+        .onFocusChanged { if (it.isFocused) toTop() }
+        .pointerInput(Unit) {
+            awaitEachGesture { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); toTop() }
+        }
     OutlinedTextField(
-        value = query, onValueChange = onChange, singleLine = true, placeholder = { Text(hint) },
+        value = query, onValueChange = { onChange(it); toTop() }, singleLine = true, placeholder = { Text(hint) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = if (query.isEmpty() && trailing == null) null else { {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -207,7 +239,7 @@ fun ListSearchField(query: String, onChange: (String) -> Unit, hint: String, mod
         } },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = LocalFocusManager.current.let { focus -> KeyboardActions(onSearch = { focus.clearFocus() }) },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.then(focusToTop).fillMaxWidth(),
     )
 }
 
@@ -229,6 +261,8 @@ fun ClearFiltersChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun SelectionBar(
     count: Int, onClose: () -> Unit, onSelectAll: () -> Unit,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
+    /** A second row of buttons, for screens whose actions no longer fit one row at a large font size. */
+    moreActions: (@Composable RowScope.() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val container = MaterialTheme.colorScheme.primaryContainer
@@ -241,6 +275,9 @@ fun SelectionBar(
             windowInsets = windowInsets,
         )
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
+        if (moreActions != null) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = moreActions)
+        }
     }
 }
 

@@ -126,7 +126,7 @@ data class PurchaseEntity(
     val currency: String,
     val source: String,
     val sourceRef: String?,
-    /** When the kept receipt photo last changed; null means none. Photos are not part of backups. */
+    /** When the kept receipt photo last changed; null means none. Each phone keeps its own (not in the sync payload). */
     val photoUpdatedAt: Long?,
     val createdAt: Long,
     val updatedAt: Long,
@@ -160,6 +160,23 @@ data class ReceiptAliasEntity(
     val storeId: String,
     val aliasKey: String,
     val productId: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
+)
+
+/**
+ * Links one of this user's products to a product in a followed price feed (sync flavour), so that product's feed
+ * prices show with this one. [remoteProductId] is the feed copy's id; [sourceUser] the feed author's username.
+ * [included]: the feed prices count in this product's prices and in list totals. Synced (type `product_link`).
+ */
+@Entity(tableName = "product_link", indices = [Index("localProductId")])
+data class ProductLinkEntity(
+    @PrimaryKey val id: String,
+    val localProductId: String,
+    val sourceUser: String,
+    val remoteProductId: String,
+    @ColumnInfo(defaultValue = "1") val included: Boolean = true,
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,

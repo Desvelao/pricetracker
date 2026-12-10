@@ -167,24 +167,25 @@ class AfterTripTest {
     @Test fun modeIsSetClearedCopiedAndQueuedForSync() = runBlocking {
         sync.enable()
         val list = lists.create("Weekly")
-        while (true) sync.ack(sync.nextBatch(500, "u", "d")?.maxSeq ?: break)
+        SyncRelay.drain(db, sync)
         time.now = 5_000
         lists.setAfterTrip(list, AfterTrip.KEEP)
-        val set = sync.nextBatch(500, "u", "d")!!
+        val set = SyncRelay.drain(db, sync)
+        assertEquals(listOf("list"), set.map { it.type })
         val copy = lists.duplicate(list)!!
         assertEquals(AfterTrip.KEEP, lists.observeList(copy).first()!!.afterTripOverride)
-        while (true) sync.ack(sync.nextBatch(500, "u", "d")?.maxSeq ?: break)
+        SyncRelay.drain(db, sync)
         time.now = 6_000
         lists.setAfterTrip(list, null)
-        val cleared = sync.nextBatch(500, "u", "d")!!
+        val cleared = SyncRelay.drain(db, sync)
 
         // Another phone applies both rows in turn.
         val other = database()
         try {
-            val remote = SyncRepository(other, FakeTime())
-            remote.apply(set.changes)
+            val otherTime = FakeTime()
+            SyncRelay.apply(other, otherTime, set)
             assertEquals("KEEP", other.lists().allLists().single().afterTripOverride)
-            remote.apply(cleared.changes)
+            SyncRelay.apply(other, otherTime, cleared)
             assertNull(other.lists().allLists().single().afterTripOverride)
         } finally {
             other.close()

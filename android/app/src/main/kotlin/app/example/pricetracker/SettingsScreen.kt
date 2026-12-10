@@ -64,11 +64,18 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
 import java.io.File
 import kotlinx.coroutines.NonCancellable
 import app.example.pricetracker.data.repo.Settings
 import app.example.pricetracker.data.repo.SettingsRepository
 import app.example.pricetracker.data.repo.ThemeMode
+import app.example.pricetracker.data.repo.ShoppingRowStyle
 import app.example.pricetracker.data.repo.TimeSource
 import app.example.pricetracker.domain.CsvExporter
 import app.example.pricetracker.ui.currentLocale
@@ -124,6 +131,7 @@ class SettingsViewModel @Inject constructor(
     suspend fun hasPrices(): Boolean = book.snapshot.first().records.isNotEmpty()
     fun setStaleDays(days: Int) { viewModelScope.launch { settingsRepo.setStaleDays(days) } }
     fun setTheme(mode: ThemeMode) { viewModelScope.launch { settingsRepo.setTheme(mode) } }
+    fun setShoppingRowStyle(style: ShoppingRowStyle) { viewModelScope.launch { settingsRepo.setShoppingRowStyle(style) } }
     fun setDefaultAfterTrip(mode: AfterTrip) { viewModelScope.launch { settingsRepo.setDefaultAfterTrip(mode) } }
     fun setKeepReceiptPhotos(on: Boolean) { viewModelScope.launch { settingsRepo.setKeepReceiptPhotos(on) } }
     fun dismissMessage() { message.value = null }
@@ -232,7 +240,7 @@ class SettingsViewModel @Inject constructor(
 }
 
 @Composable
-fun SettingsScreen(onOpenParsers: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onOpenParsers: () -> Unit, onNavigate: (String) -> Unit = {}, vm: SettingsViewModel = hiltViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
@@ -255,22 +263,19 @@ fun SettingsScreen(onOpenParsers: () -> Unit, vm: SettingsViewModel = hiltViewMo
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 8.dp))
+        SettingsHeader(stringResource(R.string.settings_general))
         SettingRow(stringResource(R.string.currency), stringResource(R.string.currency_hint), s.currency) { dialog = "currency" }
         SettingRow(stringResource(R.string.stale_after), stringResource(R.string.stale_hint), stringResource(R.string.days_value, s.staleDays)) { dialog = "stale" }
+        SettingsHeader(stringResource(R.string.settings_appearance))
         SettingRow(stringResource(R.string.theme), null, stringResource(themeLabel(s.themeMode))) { dialog = "theme" }
         SettingRow(stringResource(R.string.language), null, stringResource(languageLabel(appLanguage))) { dialog = "language" }
+        SettingsHeader(stringResource(R.string.settings_shopping))
+        SettingRow(stringResource(R.string.shopping_rows), stringResource(R.string.shopping_rows_hint), stringResource(rowStyleLabel(s.shoppingRowStyle))) { dialog = "rows" }
         SettingRow(stringResource(R.string.default_after_trip), stringResource(R.string.default_after_trip_hint), stringResource(afterTripLabel(s.defaultAfterTrip))) { dialog = "afterTrip" }
-        Text(stringResource(R.string.receipts), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-        SettingRow(stringResource(R.string.parsers_title), stringResource(R.string.parsers_settings_hint), null, onOpenParsers)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.keep_receipt_photos)) },
-                supportingContent = { Text(stringResource(R.string.keep_receipt_photos_hint)) },
-                trailingContent = { Switch(checked = s.keepReceiptPhotos, onCheckedChange = vm::setKeepReceiptPhotos) },
-                colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-            )
-        }
-        Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+        SettingsHeader(stringResource(R.string.receipts))
+        SettingRow(stringResource(R.string.parsers_title), stringResource(R.string.parsers_settings_hint), null, onClick = onOpenParsers)
+        SettingSwitchRow(stringResource(R.string.keep_receipt_photos), stringResource(R.string.keep_receipt_photos_hint), s.keepReceiptPhotos, vm::setKeepReceiptPhotos)
+        SettingsHeader(stringResource(R.string.backup))
         SettingRow(
             stringResource(R.string.export_backup),
             s.lastBackupMillis?.let { stringResource(R.string.last_backup, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(it))) } ?: stringResource(R.string.never_backed_up),
@@ -284,13 +289,9 @@ fun SettingsScreen(onOpenParsers: () -> Unit, vm: SettingsViewModel = hiltViewMo
         }
         SettingRow(stringResource(R.string.import_backup), stringResource(R.string.import_hint), null) { importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/json", "text/plain", "application/octet-stream")) }
         SettingRow(stringResource(R.string.export_csv), stringResource(R.string.export_csv_hint), null) { csvLauncher.launch("price-tracker-prices.csv") }
-        SyncSettingsSection()
-        Text(
-            stringResource(R.string.version_value, BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textDecoration = TextDecoration.Underline,
-            modifier = Modifier.clickable { dialog = "about" }.padding(start = 4.dp, top = 12.dp, bottom = 12.dp),
-        )
+        SyncSettingsSection(onNavigate)
+        SettingsHeader(stringResource(R.string.settings_about))
+        SettingRow(stringResource(R.string.settings_about), null, stringResource(R.string.version_value, BuildConfig.VERSION_NAME)) { dialog = "about" }
     }
 
     when (dialog) {
@@ -307,21 +308,11 @@ fun SettingsScreen(onOpenParsers: () -> Unit, vm: SettingsViewModel = hiltViewMo
             if (d != null && d in 1..3650) { vm.setStaleDays(d); dialog = null; true } else false
         }
         "about" -> AboutDialog(onDismiss = { dialog = null })
-        "language" -> AlertDialog(
-            onDismissRequest = { dialog = null }, title = { Text(stringResource(R.string.language)) },
-            text = {
-                Column {
-                    APP_LANGUAGES.forEach { tag ->
-                        Text(stringResource(languageLabel(tag)), Modifier.fillMaxWidth().clickable {
-                            dialog = null
-                            // Empty tag list = follow the system. The activity is recreated and the new strings load.
-                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-                        }.padding(vertical = 14.dp), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            },
-            confirmButton = {},
-        )
+        "language" -> OptionsDialog(stringResource(R.string.language), APP_LANGUAGES, appLanguage.takeIf { it in APP_LANGUAGES } ?: "", ::languageLabel, onDismiss = { dialog = null }) { tag ->
+            dialog = null
+            // Empty tag list = follow the system. The activity is recreated and the new strings load.
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+        }
         "afterTrip" -> AlertDialog(
             onDismissRequest = { dialog = null }, title = { Text(stringResource(R.string.default_after_trip)) },
             text = {
@@ -331,17 +322,12 @@ fun SettingsScreen(onOpenParsers: () -> Unit, vm: SettingsViewModel = hiltViewMo
             },
             confirmButton = {},
         )
-        "theme" -> AlertDialog(
-            onDismissRequest = { dialog = null }, title = { Text(stringResource(R.string.theme)) },
-            text = {
-                Column {
-                    ThemeMode.entries.forEach { m ->
-                        Text(stringResource(themeLabel(m)), Modifier.fillMaxWidth().clickable { vm.setTheme(m); dialog = null }.padding(vertical = 14.dp), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            },
-            confirmButton = {},
-        )
+        "theme" -> OptionsDialog(stringResource(R.string.theme), ThemeMode.entries, s.themeMode, ::themeLabel, onDismiss = { dialog = null }) {
+            vm.setTheme(it); dialog = null
+        }
+        "rows" -> OptionsDialog(stringResource(R.string.shopping_rows), ShoppingRowStyle.entries, s.shoppingRowStyle, ::rowStyleLabel, onDismiss = { dialog = null }) {
+            vm.setShoppingRowStyle(it); dialog = null
+        }
     }
     confirmCurrency?.let { code ->
         AlertDialog(
@@ -430,15 +416,29 @@ private fun languageLabel(tag: String) = when (tag) {
     else -> R.string.language_system
 }
 
+private fun rowStyleLabel(r: ShoppingRowStyle) = when (r) {
+    ShoppingRowStyle.TWO_LINE -> R.string.shopping_rows_two_line
+    ShoppingRowStyle.ONE_LINE -> R.string.shopping_rows_one_line
+}
+
 private fun themeLabel(m: ThemeMode) = when (m) {
     ThemeMode.SYSTEM -> R.string.theme_system
     ThemeMode.LIGHT -> R.string.theme_light
     ThemeMode.DARK -> R.string.theme_dark
 }
 
+/** A section heading of the Settings screen. */
 @Composable
-internal fun SettingRow(title: String, subtitle: String?, value: String?, onClick: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+internal fun SettingsHeader(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp).semantics { heading() })
+}
+
+@Composable
+internal fun SettingRow(title: String, subtitle: String?, value: String?, enabled: Boolean = true, onClick: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else DISABLED_ALPHA),
+    ) {
         ListItem(
             headlineContent = { Text(title) },
             supportingContent = subtitle?.let { { Text(it) } },
@@ -446,6 +446,47 @@ internal fun SettingRow(title: String, subtitle: String?, value: String?, onClic
             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         )
     }
+}
+
+/** An on/off setting: the whole row toggles it, read as one switch by screen readers. */
+@Composable
+internal fun SettingSwitchRow(title: String, subtitle: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+    ) {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = subtitle?.let { { Text(it) } },
+            trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        )
+    }
+}
+
+private const val DISABLED_ALPHA = 0.38f
+
+/** Pick one of [options]; the current one is marked. */
+@Composable
+private fun <T> OptionsDialog(title: String, options: List<T>, current: T, label: (T) -> Int, onDismiss: () -> Unit, onPick: (T) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss, title = { Text(title) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                options.forEach { o ->
+                    Row(
+                        Modifier.fillMaxWidth().selectable(selected = o == current, role = Role.RadioButton) { onPick(o) }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = o == current, onClick = null)
+                        Text(stringResource(label(o)), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** A currency chosen from a searchable list of ISO codes with their names, so nobody types a code. */

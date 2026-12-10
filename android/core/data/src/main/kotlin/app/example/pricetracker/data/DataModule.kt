@@ -30,6 +30,7 @@ object DataModule {
     @Provides fun purchases(db: AppDatabase) = db.purchases()
     @Provides fun aliases(db: AppDatabase) = db.aliases()
     @Provides fun parsers(db: AppDatabase) = db.parsers()
+    @Provides fun productLinks(db: AppDatabase) = db.productLinks()
     @Provides fun sync(db: AppDatabase) = db.sync()
 }
 

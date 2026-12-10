@@ -165,6 +165,24 @@ interface StoreDao {
 }
 
 @Dao
+interface ProductLinkDao {
+    @Query("SELECT * FROM product_link WHERE deletedAt IS NULL")
+    fun observeActive(): Flow<List<ProductLinkEntity>>
+
+    @Query("SELECT * FROM product_link WHERE id = :id")
+    suspend fun get(id: String): ProductLinkEntity?
+
+    @Query("SELECT * FROM product_link")
+    suspend fun all(): List<ProductLinkEntity>
+
+    @Query("SELECT * FROM product_link WHERE localProductId = :productId AND remoteProductId = :remoteProductId")
+    suspend fun find(productId: String, remoteProductId: String): ProductLinkEntity?
+
+    @Upsert suspend fun upsert(row: ProductLinkEntity)
+    @Upsert suspend fun upsertAll(rows: List<ProductLinkEntity>)
+}
+
+@Dao
 interface ParserDao {
     @Query("SELECT * FROM receipt_parser WHERE deletedAt IS NULL ORDER BY name COLLATE NOCASE")
     fun observeActive(): Flow<List<ReceiptParserEntity>>
@@ -400,7 +418,7 @@ interface SyncDao {
     suspend fun state(): SyncStateEntity?
 
     /** The newest `updatedAt` of any synced row, to seed the clock after a restart. */
-    @Query("SELECT MAX(m) FROM (SELECT MAX(updatedAt) AS m FROM product UNION ALL SELECT MAX(updatedAt) AS m FROM price_record UNION ALL SELECT MAX(updatedAt) AS m FROM barcode UNION ALL SELECT MAX(updatedAt) AS m FROM product_tag UNION ALL SELECT MAX(updatedAt) AS m FROM shopping_list UNION ALL SELECT MAX(updatedAt) AS m FROM list_item UNION ALL SELECT MAX(updatedAt) AS m FROM purchase UNION ALL SELECT MAX(updatedAt) AS m FROM purchase_line UNION ALL SELECT MAX(updatedAt) AS m FROM store UNION ALL SELECT MAX(updatedAt) AS m FROM receipt_alias UNION ALL SELECT MAX(updatedAt) AS m FROM receipt_parser)")
+    @Query("SELECT MAX(m) FROM (SELECT MAX(updatedAt) AS m FROM product UNION ALL SELECT MAX(updatedAt) AS m FROM price_record UNION ALL SELECT MAX(updatedAt) AS m FROM barcode UNION ALL SELECT MAX(updatedAt) AS m FROM product_tag UNION ALL SELECT MAX(updatedAt) AS m FROM shopping_list UNION ALL SELECT MAX(updatedAt) AS m FROM list_item UNION ALL SELECT MAX(updatedAt) AS m FROM purchase UNION ALL SELECT MAX(updatedAt) AS m FROM purchase_line UNION ALL SELECT MAX(updatedAt) AS m FROM store UNION ALL SELECT MAX(updatedAt) AS m FROM receipt_alias UNION ALL SELECT MAX(updatedAt) AS m FROM receipt_parser UNION ALL SELECT MAX(updatedAt) AS m FROM product_link)")
     suspend fun maxUpdatedAt(): Long?
 
     @Upsert suspend fun upsertState(row: SyncStateEntity)
@@ -466,6 +484,7 @@ interface SyncDao {
     @Query("SELECT * FROM purchase_line WHERE id IN (:ids)") suspend fun purchaseLines(ids: List<String>): List<PurchaseLineEntity>
     @Query("SELECT * FROM receipt_alias WHERE id IN (:ids)") suspend fun aliases(ids: List<String>): List<ReceiptAliasEntity>
     @Query("SELECT * FROM receipt_parser WHERE id IN (:ids)") suspend fun parsers(ids: List<String>): List<ReceiptParserEntity>
+    @Query("SELECT * FROM product_link WHERE id IN (:ids)") suspend fun productLinks(ids: List<String>): List<ProductLinkEntity>
 
     @Query("UPDATE price_record SET recordedBy = :by, deviceName = :device WHERE id = :id AND recordedBy IS NULL")
     suspend fun stampPrice(id: String, by: String, device: String)

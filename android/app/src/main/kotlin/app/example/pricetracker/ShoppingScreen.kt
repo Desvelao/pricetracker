@@ -15,13 +15,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import app.example.pricetracker.ui.ListSearchField
+import app.example.pricetracker.ui.SEARCH_ITEM_KEY
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import app.example.pricetracker.data.repo.ShoppingRowStyle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -143,6 +162,7 @@ class ShoppingViewModel @Inject constructor(
     }
 
     fun setListGroupMode(mode: GroupMode) { viewModelScope.launch { settings.setListGroupMode(mode) } }
+    fun setRowStyle(style: ShoppingRowStyle) { viewModelScope.launch { settings.setShoppingRowStyle(style) } }
     fun addProducts(productIds: Set<String>) { viewModelScope.launch { lists.addItems(listId, productIds) } }
     fun createAndAdd(name: String) { viewModelScope.launch { lists.addItem(listId, catalog.saveProduct(Product("", name))) } }
 
@@ -231,10 +251,19 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingViewModel = hiltViewModel()) 
     var finishing by rememberSaveable { mutableStateOf(false) }
     // The item whose quantity or amount is being typed.
     var typingId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Display only: the counters, totals and Finish always use the whole list.
+    var query by rememberSaveable { mutableStateOf("") }
+    val listState = rememberLazyListState()
     Scaffold(
         topBar = {
             BackTopBar(stringResource(R.string.at_store, store?.name ?: ""), onBack, titleMaxLines = 1) {
                 IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_item)) }
+                // Two-line rows or one-line rows; the same choice as in Settings.
+                st?.snapshot?.settings?.shoppingRowStyle?.let { style ->
+                    IconButton(onClick = { vm.setRowStyle(if (style == ShoppingRowStyle.TWO_LINE) ShoppingRowStyle.ONE_LINE else ShoppingRowStyle.TWO_LINE) }) {
+                        Icon(if (style == ShoppingRowStyle.TWO_LINE) Icons.Filled.Menu else Icons.AutoMirrored.Filled.List, stringResource(R.string.shopping_rows_toggle))
+                    }
+                }
                 TextButton(onClick = { st?.let { vm.finish(it.afterTrip, onBack) } }, enabled = st != null) {
                     Text(stringResource(R.string.finish_shopping))
                 }
@@ -291,11 +320,21 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingViewModel = hiltViewModel()) 
                 stringResource(R.string.shopping_progress, ticked, st.entries.size, (if (anyEstimated) "≈ " else "") + money(expectedTotal)),
                 Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val rowStyle = s.settings.shoppingRowStyle
+            LazyColumn(
+                Modifier.consumeWindowInsets(pad).imePadding(), state = listState,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
                 // You are in one store, so a list grouped by store is not grouped here.
                 val modes = listOf(GroupMode.NONE, GroupMode.CATEGORY, GroupMode.TAG)
-                item(key = "group-mode") { GroupMenu(s.settings.listGroupMode, modes, vm::setListGroupMode) }
-                val sorted = st.entries.sortedBy { it.ticked }
+                item(key = "group-mode") { Box(Modifier.padding(horizontal = 8.dp)) { GroupMenu(s.settings.listGroupMode, modes, vm::setListGroupMode) } }
+                item(key = SEARCH_ITEM_KEY) {
+                    ListSearchField(query, { query = it }, stringResource(R.string.list_search_hint), Modifier.padding(horizontal = 8.dp), listState = listState)
+                }
+                val sorted = filterShoppingEntries(st.entries.sortedBy { it.ticked }, query, s.productById)
+                if (sorted.isEmpty() && query.isNotBlank()) item(key = "no-matches") {
+                    Text(stringResource(R.string.shopping_no_matches), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 val mode = s.settings.listGroupMode.takeIf { it in modes } ?: GroupMode.NONE
                 val groups = groupedBy(
                     mode, sorted, category = { s.productById[it.item.productId]?.category },
@@ -327,66 +366,128 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingViewModel = hiltViewModel()) 
                             onPick = { offerEndDay = maxOf(it, s.today).toEpochDay(); pickOfferEnd = false },
                         )
                     }
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth().animateItem()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = e.ticked,
-                                    onCheckedChange = {
-                                        when {
-                                            e.ticked -> vm.untick(e)
-                                            // Sold by weight: the weight is only known at the till, so always ask for it.
-                                            e.item.amount != null -> expandedId = if (expanded) null else e.id
-                                            // A known price: tick at once (a stale one is refreshed as a record); "Different price?" edits it.
-                                            expected != null -> {
-                                                vm.confirm(e, expected.cents, expected, s)
-                                                expandedId = null
-                                                scope.launch {
-                                                    snackbar.currentSnackbarData?.dismiss()
-                                                    val r = snackbar.showSnackbar(tickedFmt.format(product?.name ?: ""), actionLabel = undoLabel, duration = SnackbarDuration.Short)
-                                                    if (r == SnackbarResult.ActionPerformed) vm.untick(e)
-                                                }
-                                            }
-                                            // No price here yet: one is needed to tick it.
-                                            else -> expandedId = if (expanded) null else e.id
-                                        }
-                                    },
-                                )
-                                Column(Modifier.weight(1f)) {
-                                    // A bought weighed item: tap its name and amount to correct the amount.
-                                    val editAmount = e.ticked && e.item.amount != null
-                                    val editLabel = stringResource(R.string.edit_quantity_of, product?.name ?: "")
-                                    Text(
-                                        stringResource(R.string.name_times_amount, product?.name ?: "", e.item.amount?.let { a -> formatAmount(a, locale) + " " + unitLabel(product?.packUnit) } ?: e.item.quantity.toString()),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = if (editAmount) MaterialTheme.colorScheme.primary else Color.Unspecified,
-                                        modifier = if (editAmount) Modifier.clickable(onClickLabel = editLabel) { typingId = e.id }.padding(vertical = 4.dp) else Modifier,
-                                    )
-                                    val expectedText = when {
-                                        expected != null && e.item.amount != null -> stringResource(R.string.expected_per, money(expected.cents), unitLabel(product?.packUnit))
-                                        expected != null -> stringResource(R.string.expected_each, money(expected.cents))
-                                        else -> stringResource(R.string.no_price_here)
-                                    }
-                                    Text(
-                                        if (expected?.isOffer == true) "$expectedText · ${stringResource(R.string.offer)}" else expectedText,
-                                        style = MaterialTheme.typography.bodySmall, color = if (expected == null || expected.stale) colors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    if (expected != null && best != null && best.storeId != vm.storeId && best.cents < expected.cents) {
-                                        Text(stringResource(R.string.cheaper_at, s.storeById[best.storeId]?.name ?: "", money(best.cents)), style = MaterialTheme.typography.bodySmall, color = colors.cheapest)
-                                    }
-                                    if (expected != null && !e.ticked && !expanded && e.item.amount == null) {
-                                        TextButton(onClick = { expandedId = e.id }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.shopping_different_price)) }
-                                    }
+                    val name = product?.name ?: ""
+                    val weighed = e.item.amount != null
+                    val amountText = e.item.amount?.let { a -> formatAmount(a, locale) + " " + unitLabel(product?.packUnit) }
+                    // Ticking: a weighed item or one with no price here opens its panel; a known price ticks at once.
+                    val tick: () -> Unit = {
+                        when {
+                            e.ticked -> vm.untick(e)
+                            // Sold by weight: the weight is only known at the till, so always ask for it.
+                            weighed -> expandedId = if (expanded) null else e.id
+                            // A known price: tick at once (a stale one is refreshed as a record); the pencil edits it.
+                            expected != null -> {
+                                vm.confirm(e, expected.cents, expected, s)
+                                expandedId = null
+                                scope.launch {
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    val r = snackbar.showSnackbar(tickedFmt.format(name), actionLabel = undoLabel, duration = SnackbarDuration.Short)
+                                    if (r == SnackbarResult.ActionPerformed) vm.untick(e)
                                 }
                             }
-                            if (e.item.amount == null) Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.quantity_label), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                QuantityStepper(
-                                    product?.name ?: "", e.item.quantity.toString(), canDecrease = e.item.quantity > 1,
-                                    onDecrease = { vm.setQuantity(e, e.item.quantity - 1) }, onIncrease = { vm.setQuantity(e, e.item.quantity + 1) },
-                                    onType = { typingId = e.id },
+                            // No price here yet: one is needed to tick it.
+                            else -> expandedId = if (expanded) null else e.id
+                        }
+                    }
+                    val warn = expected == null || expected.stale
+                    val cheaperText = if (expected != null && best != null && best.storeId != vm.storeId && best.cents < expected.cents) {
+                        stringResource(R.string.cheaper_at, s.storeName(best.storeId), money(best.cents))
+                    } else null
+                    val editPriceLabel = stringResource(R.string.shopping_edit_price_of, name)
+                    val editPrice: @Composable () -> Unit = {
+                        IconButton(onClick = { expandedId = if (expanded) null else e.id }, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                Icons.Filled.Edit, editPriceLabel, Modifier.size(20.dp),
+                                tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    val stepper: @Composable () -> Unit = {
+                        QuantityStepper(
+                            name, e.item.quantity.toString(), canDecrease = e.item.quantity > 1,
+                            onDecrease = { vm.setQuantity(e, e.item.quantity - 1) }, onIncrease = { vm.setQuantity(e, e.item.quantity + 1) },
+                            onType = { typingId = e.id }, buttonSize = 36.dp,
+                        )
+                    }
+                    // An item still to buy that is weighed shows its estimated amount after the name.
+                    val title = if (weighed) "$name ≈ $amountText" else name
+                    Column(Modifier.fillMaxWidth().animateItem()) {
+                        if (e.ticked) {
+                            // Bought: one dimmed line, what was paid on the right. A weighed amount stays tappable to correct it.
+                            val editLabel = stringResource(R.string.edit_quantity_of, name)
+                            Row(Modifier.alpha(0.6f), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = true, onCheckedChange = { tick() })
+                                Text(
+                                    stringResource(R.string.name_times_amount, name, amountText ?: e.item.quantity.toString()),
+                                    style = MaterialTheme.typography.bodyLarge, textDecoration = TextDecoration.LineThrough,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    color = if (weighed) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                                    modifier = Modifier.weight(1f).then(
+                                        if (weighed) Modifier.clickable(onClickLabel = editLabel) { typingId = e.id }.padding(vertical = 8.dp) else Modifier,
+                                    ),
                                 )
+                                Text(money(st.paid[e.id] ?: expectedCost(e)), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium)
                             }
+                        } else if (rowStyle == ShoppingRowStyle.ONE_LINE) {
+                            val price = when {
+                                // Not a dash: beside the stepper it would read as a second minus button.
+                                expected == null -> "?"
+                                weighed -> money(expected.cents) + "/" + unitLabel(product?.packUnit)
+                                else -> money(expected.cents)
+                            } + if (expected?.isOffer == true) " %" else ""
+                            val priceDescription = when {
+                                expected != null && weighed -> stringResource(R.string.expected_per, money(expected.cents), unitLabel(product?.packUnit))
+                                expected != null -> stringResource(R.string.expected_each, money(expected.cents))
+                                else -> stringResource(R.string.no_price_here)
+                            } + if (expected?.isOffer == true) " · " + stringResource(R.string.offer) else ""
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = false, onCheckedChange = { tick() })
+                                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (cheaperText != null) Icon(Icons.Filled.KeyboardArrowDown, cheaperText, Modifier.size(18.dp), tint = colors.cheapest)
+                                Text(
+                                    price, Modifier.padding(start = 2.dp, end = 4.dp).semantics { contentDescription = priceDescription },
+                                    style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                                    color = if (warn) colors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (!weighed) stepper()
+                                editPrice()
+                            }
+                        } else {
+                            val expectedText = when {
+                                expected != null && weighed -> stringResource(R.string.unit_price, money(expected.cents), unitLabel(product?.packUnit))
+                                expected != null -> stringResource(R.string.each_price, money(expected.cents))
+                                else -> stringResource(R.string.no_price_here)
+                            }
+                            val cheaperShort = if (cheaperText != null && best != null) stringResource(R.string.cheaper_at_short, s.storeName(best.storeId), money(best.cents)) else null
+                            val offerText = stringResource(R.string.offer)
+                            val infoColor = if (warn) colors.warning else MaterialTheme.colorScheme.onSurfaceVariant
+                            val info = buildAnnotatedString {
+                                withStyle(SpanStyle(color = infoColor)) {
+                                    append(expectedText)
+                                    if (expected?.isOffer == true) append(" · $offerText")
+                                }
+                                if (cheaperShort != null) {
+                                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(" · ") }
+                                    withStyle(SpanStyle(color = colors.cheapest)) { append(cheaperShort) }
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = false, onCheckedChange = { tick() })
+                                Column(Modifier.weight(1f)) {
+                                    Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        info, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        // Read out in full: the arrow form is for the eye.
+                                        modifier = if (cheaperText != null) Modifier.semantics {
+                                            contentDescription = expectedText + (if (expected?.isOffer == true) " · $offerText" else "") + " · $cheaperText"
+                                        } else Modifier,
+                                    )
+                                }
+                                if (!weighed) stepper()
+                                editPrice()
+                            }
+                        }
+                        if (expanded) Column(Modifier.padding(start = 48.dp, end = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (expanded && e.item.amount != null) {
                                 val unitLabel = unitLabel(product?.packUnit)
                                 var weightText by rememberSaveable(e.id) { mutableStateOf(formatAmount(e.item.amount!!, locale)) }
@@ -426,6 +527,7 @@ fun ShoppingScreen(onBack: () -> Unit, vm: ShoppingViewModel = hiltViewModel()) 
                                 Text(stringResource(R.string.shopping_price_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
+                        HorizontalDivider()
                     }
                 }
                 }

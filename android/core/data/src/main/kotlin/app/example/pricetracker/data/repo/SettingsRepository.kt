@@ -30,8 +30,15 @@ internal fun resolveListGroupMode(stored: String?, legacyGroupByCategory: Boolea
 enum class GroupMode { NONE, CATEGORY, TAG, STORE }
 
 /** The screens, besides shopping lists ([Settings.listGroupMode]), that remember their grouping. */
-enum class GroupKey { PRODUCTS, STORE_PRODUCTS, STALE_REVIEW }
+enum class GroupKey { PRODUCTS, STORE_PRODUCTS, STALE_REVIEW, PURCHASE_LINES }
 
+/** How shopping mode lays out an item: a name line and a price line, or all on one line. */
+enum class ShoppingRowStyle { TWO_LINE, ONE_LINE }
+
+/**
+ * App settings, kept per phone in DataStore. In the sync flavour [currency], [staleDays] and [defaultAfterTrip] also
+ * sync with the account (the `prefs` record, see the sync flavour's `Prefs`); everything else stays on the phone.
+ */
 data class Settings(
     val currency: String = "EUR",
     val staleDays: Int = DEFAULT_STALE_DAYS,
@@ -44,18 +51,20 @@ data class Settings(
     /** The shopping trip left open (list and store), so it can be resumed from anywhere. Device-local, not synced. */
     val activeShoppingListId: String? = null,
     val activeShoppingStoreId: String? = null,
-    /** What finishing a trip does on lists without their own mode. Device-local, not synced. */
+    /** What finishing a trip does on lists without their own mode. Synced with the account in the sync flavour. */
     val defaultAfterTrip: AfterTrip = AfterTrip.SKIP,
     /** The sort chosen on each screen: [SortKey] name to the screen's own option name. Device-local, not synced. */
     val sorts: Map<SortKey, String> = emptyMap(),
     /** The grouping chosen on each [GroupKey] screen; absent means none. Device-local, not synced. */
     val groups: Map<GroupKey, GroupMode> = emptyMap(),
+    /** Layout of shopping mode rows. Device-local, not synced. */
+    val shoppingRowStyle: ShoppingRowStyle = ShoppingRowStyle.TWO_LINE,
 ) {
     fun groupOf(key: GroupKey): GroupMode = groups[key] ?: GroupMode.NONE
 }
 
 /** The screens that remember their sort. */
-enum class SortKey { LISTS, LIST_ITEMS, PRODUCTS, PRODUCT_STORES, STORES, STORE_PRODUCTS, PURCHASES }
+enum class SortKey { LISTS, LIST_ITEMS, PRODUCTS, PRODUCT_STORES, STORES, STORE_PRODUCTS, PURCHASES, PURCHASE_LINES }
 
 /** The sort saved for [key], else [default] (also when the stored name is no longer an option). */
 inline fun <reified T : Enum<T>> Settings.sortOf(key: SortKey, default: T): T =
@@ -74,6 +83,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val legacyGroupByCategory = booleanPreferencesKey("group_by_category")
         val listGroupMode = stringPreferencesKey("list_group_mode")
         val keepReceiptPhotos = booleanPreferencesKey("keep_receipt_photos")
+        val shoppingRowStyle = stringPreferencesKey("shopping_row_style")
         val activeShopList = stringPreferencesKey("active_shopping_list")
         val activeShopStore = stringPreferencesKey("active_shopping_store")
         val defaultAfterTrip = stringPreferencesKey("new_list_after_trip") // the key predates the rename
@@ -93,6 +103,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
             defaultAfterTrip = AfterTrip.of(p[K.defaultAfterTrip]),
             sorts = SortKey.entries.mapNotNull { k -> p[K.sort(k)]?.let { k to it } }.toMap(),
             groups = GroupKey.entries.mapNotNull { k -> GroupMode.entries.firstOrNull { it.name == p[K.group(k)] }?.let { k to it } }.toMap(),
+            shoppingRowStyle = ShoppingRowStyle.entries.firstOrNull { it.name == p[K.shoppingRowStyle] } ?: ShoppingRowStyle.TWO_LINE,
         )
     }
 
@@ -109,4 +120,5 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun setSort(key: SortKey, option: Enum<*>) { context.store.edit { it[K.sort(key)] = option.name } }
     suspend fun setGroup(key: GroupKey, mode: GroupMode) { context.store.edit { it[K.group(key)] = mode.name } }
     suspend fun setKeepReceiptPhotos(on: Boolean) { context.store.edit { it[K.keepReceiptPhotos] = on } }
+    suspend fun setShoppingRowStyle(style: ShoppingRowStyle) { context.store.edit { it[K.shoppingRowStyle] = style.name } }
 }

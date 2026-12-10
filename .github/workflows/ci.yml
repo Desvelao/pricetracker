@@ -9,7 +9,7 @@ jobs:
       - name: Create the Gradle cache volume
         run: docker volume create brain-training-androind_gradle-cache
       - name: Build the toolchain image
-        run: docker compose build
+        run: docker compose build dev
       # The make targets run the containers as the runner's user, which owns the checkout.
       - name: Build, test, lint
         run: make check build
@@ -19,7 +19,10 @@ jobs:
         with:
           name: debug-apks
           path: android/app/build/outputs/apk/*/debug/*.apk
+  # Off until synckit is published: the server builds against the sibling checkout ../synckit (composite build),
+  # which a GitHub runner does not have. Locally: make server-test, make image-server.
   server:
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,18 +1,17 @@
-# Build stage: the Gradle build of the server (the shared protocol module lives outside server/, so build from the repo root:
-# docker compose build server uses context "." with this Dockerfile).
+# The sync server image. Built from the repo root (docker compose build server, context "."), with synckit's
+# checkout passed as the extra build context "synckit" (additional_contexts in docker-compose.yml). The final stage
+# starts from synckit-base (JRE, non-root user, /api/health healthcheck, /data/blobs volume): `make image-server`
+# builds it from ../synckit first.
 FROM eclipse-temurin:17-jdk-jammy AS build
-WORKDIR /repo
+WORKDIR /src/app
 COPY server server
-COPY shared shared
-WORKDIR /repo/server
-RUN ./gradlew --no-daemon installDist -x test
+COPY --from=synckit . /src/synckit
+WORKDIR /src/app/server
+# Shown on the web pages (branding); "dev" when not given (docker compose passes APP_VERSION_NAME if set).
+ARG APP_VERSION_NAME=dev
+RUN --mount=type=cache,target=/root/.gradle \
+    APP_VERSION_NAME=$APP_VERSION_NAME SYNCKIT_DIR=/src/synckit ./gradlew --no-daemon --console=plain -Psynckit.android=false installDist -x test
 
-FROM eclipse-temurin:17-jre-jammy
-RUN useradd -r -u 10001 app
-COPY --from=build /repo/server/build/install/pricetracker-server /opt/server
-USER app
-EXPOSE 8080
-# /health also asks the database, so a server that lost it is reported unhealthy.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
-ENTRYPOINT ["/opt/server/bin/pricetracker-server"]
+FROM synckit-base
+COPY --from=build --chown=app /src/app/server/build/install/pricetracker-server /opt/app
+ENV APP_NAME=pricetracker-server

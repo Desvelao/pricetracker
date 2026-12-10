@@ -28,7 +28,7 @@ Installing one build over the other keeps all your data (they use the same appli
 6. [Shopping mode](#6-shopping-mode)
 7. [Scanning receipts](#7-scanning-receipts)
 8. [Spending](#8-spending)
-9. [Import a list from text](#9-import-a-list-from-text)
+9. [Share and import text](#9-share-and-import-text)
 10. [Duplicate products](#10-duplicate-products)
 11. [Backup and export](#11-backup-and-export)
 12. [Settings](#12-settings)
@@ -130,6 +130,7 @@ include or remove them together.
 Tap **Start shopping mode** on a list and choose the store you are in. The list shows the expected price of each item.
 
 * Tick items as you put them in the basket. A hint tells you if another store is cheaper.
+* Use the search box to find an item in a long list. It only hides rows: the totals and the count still include the whole list.
 * If the price on the shelf differs from the expected one, enter it: the app saves a new record for this store.
 * For items sold by weight, enter the amount and the total at the till; the app works out the price per kg or L.
 * Ticked items become a purchase in your **Spending** history (one per list, store and day).
@@ -155,7 +156,8 @@ Good to know:
 * If you already ticked the same shop trip in shopping mode, the review offers to **replace** that purchase so you do
   not count it twice. A receipt with the same store, day and total triggers a duplicate warning.
 * **Keep receipt photos** (Settings, off by default) keeps a small copy of the photo with each purchase. Receipt photos
-  never sync. A backup includes them unless you untick that when you export.
+  stay on the phone unless you turn on 🌐 **Receipt photos** under *What this phone syncs*. A backup includes them unless you untick that when you
+  export.
 * **Receipt parsers** (Settings): describe how a shop lays out its receipt, assign a parser to a store and test it
   against a real receipt. The built-in *Generic* parser is used when none is assigned.
 
@@ -173,11 +175,29 @@ purchase removes it from spending but keeps the prices it added.
 * **Remove several lines**: while editing a purchase, long-press a line to select more and remove them. Nothing changes
   until you tap **Save**.
 
-## 9. Import a list from text
+## 9. Share and import text
+
+### Share as text
+
+Send what you see to another app (a chat, a notes app, mail) as plain text. The share sheet also offers **Copy**.
+
+- **A product's prices:** on the product, **⋮ > Share**: the lowest price, then each store's current price
+  with its date, unit price and offer.
+- **Some price records:** on the product, long-press records to select them, then the share button.
+- **A new price:** on Add price, **Save and share** saves the price and then shares it.
+- **A shopping list:** **⋮ > Share**, then pick **Checklist with prices**, **Checklist** or **Bullet list**. The
+  whole list is sent, whatever the search and filters; skipped items are left out.
+- **A store:** the share button sends the store and the current prices shown (the search and filters apply).
+- **Spending:** the share button beside the month sends its total, purchases and per-store totals; on a purchase,
+  the share button sends its lines and total.
+
+### Import a list from text
 
 Tap **Import** on the Products tab and paste one product per line, or share text to the app (for example from a
-Google Keep note). Checkbox marks and quantities such as "2x milk" are understood. A review screen shows which lines match existing
-products, which are new and which are skipped; you can also add them to a shopping list and tag new products.
+Google Keep note). Checkbox marks and quantities such as "2x milk" are understood. Text after a spaced dash
+("Milk — 2,10 €") and lines starting with one are ignored, so a list shared from the app imports back as its items. A
+review screen shows which lines match existing products, which are new and which are skipped; you can also add them to
+a shopping list and tag new products.
 
 ## 10. Duplicate products
 
@@ -244,7 +264,19 @@ phone's data to the new one and merges the new one in.
 ### What is shared
 
 Products, stores, prices (with who recorded them), tags, barcodes, shopping lists, purchases, aliases, receipt parsers
-and product photos. **Receipt photos never leave the phone.**
+and product photos. Your currency, stale-after days and what finishing a trip does by default follow your account to
+every phone; theme, language, sorting and grouping stay on each phone. On a new phone the account's settings win.
+
+**What this phone syncs** (Settings > Sync) has a switch for each kind of data: Products (with barcodes and tags),
+Stores (with receipt parsers), Shopping lists, Purchases, Product photos and Receipt photos. Prices sync while both
+Products and Stores are on, and list items need Products too. Switching one off only pauses it on this phone: your
+changes here stay here, changes from your other phones wait, and nothing is deleted on the server. Switch it back on
+and both sides catch up; what you changed on this phone meanwhile wins. Each phone has its own switches.
+
+**Receipt photos** stay on the phone unless you turn on **Receipt photos** there (off by default).
+They then go to the server and your other phones that have it on too. They use server storage, and members of a
+household see the receipts of purchases shared there. Turning it off stops sending and fetching them; photos already on
+the server stay there.
 
 If two people change the same thing, the **later edit wins**; if the times are equal, a delete wins. Deletions sync too.
 

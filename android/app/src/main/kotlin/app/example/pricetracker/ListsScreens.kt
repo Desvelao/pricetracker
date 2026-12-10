@@ -1,5 +1,6 @@
 package app.example.pricetracker
 
+import app.example.pricetracker.ui.SEARCH_ITEM_KEY
 import java.util.Locale
 import app.example.pricetracker.ui.rememberNameOrder
 import app.example.pricetracker.ui.ClearFiltersChip
@@ -19,6 +20,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -35,10 +40,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -105,6 +112,9 @@ import app.example.pricetracker.ui.AmountDialog
 import app.example.pricetracker.ui.currentLocale
 import app.example.pricetracker.ui.formatAmount
 import app.example.pricetracker.ui.unitLabel
+import app.example.pricetracker.ui.shareText
+import app.example.pricetracker.domain.ListShareFormat
+import app.example.pricetracker.domain.ShareText
 import app.example.pricetracker.ui.rememberMoney
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -115,14 +125,19 @@ import kotlinx.coroutines.launch
 
 // ---- Lists tab ---------------------------------------------------------------------------------------------
 
-data class ListRow(val info: ListInfo, val result: ListResult)
+/** [household]: the name of the household the list is shared in (sync build), else null. */
+data class ListRow(val info: ListInfo, val result: ListResult, val household: String? = null)
 /** [rows] is every list; [shown] is what the search and sort leave. */
 data class ListsState(val snapshot: Snapshot, val rows: List<ListRow>, val shown: List<ListRow>, val filters: ListsFilters)
 
 @HiltViewModel
 class ListsViewModel @Inject constructor(
-    book: PriceBook, private val lists: ListRepository, private val settings: SettingsRepository,
+    book: PriceBook, private val lists: ListRepository, private val settings: SettingsRepository, private val gate: SyncGate,
 ) : ViewModel() {
+    /** Pull to refresh while signed in to a sync server (sync build). */
+    val signedIn = gate.active.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val syncing = gate.syncing.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    fun refresh() = gate.requestSync()
     private val filters = MutableStateFlow(ListsFilters())
     fun setQuery(q: String) { filters.value = filters.value.copy(query = q) }
     fun setSort(s: ListSort) { viewModelScope.launch { settings.setSort(SortKey.LISTS, s) } }
@@ -130,10 +145,13 @@ class ListsViewModel @Inject constructor(
     private val locale = MutableStateFlow(Locale.ROOT)
     fun setLocale(l: Locale) { locale.value = l }
 
-    val state = combine(book.snapshot, lists.observeLists(), lists.observeAllEntries(), filters, locale) { snap, infos, entries, chosen, loc ->
+    val state = combine(book.snapshot, lists.observeLists(), lists.observeAllEntries(), filters, combine(locale, gate.listHouseholds, ::Pair)) { snap, infos, entries, chosen, (loc, households) ->
         val f = chosen.copy(sort = snap.settings.sortOf(SortKey.LISTS, ListSort.NAME))
         val rows = infos.map { info ->
-            ListRow(info, ListCalculator.calculate(entries[info.id].orEmpty().active().map { it.item }, snap.currentByProduct, snap.stores, snap.products.associate { it.id to it.category }))
+            ListRow(
+                info, ListCalculator.calculate(entries[info.id].orEmpty().active().map { it.item }, snap.currentByProduct, snap.stores, snap.products.associate { it.id to it.category }),
+                households[info.id],
+            )
         }
         ListsState(snap, rows, filterLists(rows, f, nameOrder(loc)), f)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -145,9 +163,23 @@ class ListsViewModel @Inject constructor(
     fun delete(id: String) { viewModelScope.launch { lists.delete(id) } }
 }
 
+/** "Shared with <household>" under a shared list's name. */
+@Composable
+private fun SharedLabel(household: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+        Icon(Icons.Filled.Share, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(
+            stringResource(R.string.list_shared_with, household), Modifier.padding(start = 4.dp),
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
 @Composable
 fun ListsScreen(onOpenList: (String) -> Unit, vm: ListsViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val signedIn by vm.signedIn.collectAsStateWithLifecycle()
+    val syncing by vm.syncing.collectAsStateWithLifecycle()
     val s = state ?: return
     val money = rememberMoney(s.snapshot.settings.currency)
     var creating by remember { mutableStateOf(false) }
@@ -156,7 +188,10 @@ fun ListsScreen(onOpenList: (String) -> Unit, vm: ListsViewModel = hiltViewModel
     LaunchedEffect(locale) { vm.setLocale(locale) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Text(stringResource(R.string.tab_lists), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(16.dp))
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.tab_lists), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                SyncStatusAction()
+            }
             if (s.rows.isEmpty()) Text(stringResource(R.string.lists_empty), Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else {
                 ListSearchField(s.filters.query, vm::setQuery, stringResource(R.string.search_lists), Modifier.padding(horizontal = 16.dp))
@@ -169,6 +204,7 @@ fun ListsScreen(onOpenList: (String) -> Unit, vm: ListsViewModel = hiltViewModel
                 }
                 if (s.shown.isEmpty()) Text(stringResource(R.string.lists_no_matches), Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            RefreshBox(enabled = signedIn, refreshing = syncing, onRefresh = vm::refresh, modifier = Modifier.weight(1f)) {
             LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(s.shown, key = { it.info.id }) { row ->
                     var menu by remember { mutableStateOf(false) }
@@ -177,6 +213,7 @@ fun ListsScreen(onOpenList: (String) -> Unit, vm: ListsViewModel = hiltViewModel
                         Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(row.info.name, style = MaterialTheme.typography.titleMedium)
+                                row.household?.let { SharedLabel(it) }
                                 val parts = buildList {
                                     add(pluralStringResource(R.plurals.items_count, row.info.itemCount, row.info.itemCount))
                                     if (row.info.afterTrip(s.snapshot.settings.defaultAfterTrip) == AfterTrip.KEEP) add(stringResource(R.string.after_trip_keep))
@@ -196,6 +233,7 @@ fun ListsScreen(onOpenList: (String) -> Unit, vm: ListsViewModel = hiltViewModel
                     }
                 }
             }
+            } // RefreshBox
         }
         ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(stringResource(R.string.add_list)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp))
@@ -273,6 +311,8 @@ data class ListDetailState(
     val sort: ListItemSort = ListItemSort.ADDED,
     /** The entries to show with their price lines, after search, filters and sort. */
     val visible: List<Pair<ListEntry, ListLine?>> = emptyList(),
+    /** The whole list in the chosen order, whatever the search and filters (what Share as text sends). */
+    val all: List<Pair<ListEntry, ListLine?>> = emptyList(),
 )
 
 @HiltViewModel
@@ -292,12 +332,15 @@ class ListDetailViewModel @Inject constructor(
         val items = entries.active().map { it.item }
         val result = ListCalculator.calculate(items, snap.currentByProduct, snap.stores, snap.products.associate { it.id to it.category })
         val sort = snap.settings.sortOf(SortKey.LIST_ITEMS, ListItemSort.ADDED)
-        val visible = sortEntries(visiblePairs(entries, result, f, snap), sort, { snap.productById[it.item.productId]?.name ?: "" }, nameOrder(loc))
+        val nameOf = { e: ListEntry -> snap.productById[e.item.productId]?.name ?: "" }
+        val visible = sortEntries(visiblePairs(entries, result, f, snap), sort, nameOf, nameOrder(loc))
+        val all = sortEntries(visiblePairs(entries, result, ListFilters(), snap), sort, nameOf, nameOrder(loc))
         // A bulk action only reaches entries on screen: one hidden by a filter is kept selected but not acted on.
         val shownIds = visible.mapTo(HashSet()) { it.first.id }
         ListDetailState(
             snap, info, entries, result, ListCalculator.bestWithMaxStores(items, snap.currentByProduct, maxStores = 2),
             filters = f, selected = sel.orEmpty().filter { it in shownIds }.toSet(), selecting = sel != null, sort = sort, visible = visible,
+            all = all,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -374,11 +417,14 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
     var choosingStore by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
     var removeOne by remember { mutableStateOf<ListEntry?>(null) }
+    var sharing by remember { mutableStateOf(false) }
     val visible = st?.visible.orEmpty()
+    if (sharing && st != null) ShareListDialog(st, onDismiss = { sharing = false })
     val locale = currentLocale()
     LaunchedEffect(locale) { vm.setLocale(locale) }
     val order = rememberNameOrder()
     androidx.activity.compose.BackHandler(enabled = st?.selecting == true) { vm.stopSelecting() }
+    val listState = rememberLazyListState()
     Scaffold(topBar = {
         if (st != null && st.selecting) {
             SelectionBar(count = st.selected.size, onClose = vm::stopSelecting, onSelectAll = { vm.selectAll(visible.map { it.first.id }) }) {
@@ -390,10 +436,25 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.delete)) }
             }
-        } else BackTopBar(st?.info?.name ?: "", onBack)
+        } else BackTopBar(st?.info?.name ?: "", onBack) {
+            ShareListAction(vm.listId)
+            // Sharing as text sits in the overflow menu: the sync build's Share icon shares the list with a household.
+            if (st != null) Box {
+                var menu by remember { mutableStateOf(false) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_actions)) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.share_as_text)) },
+                        leadingIcon = { Icon(Icons.Filled.Share, null) },
+                        onClick = { menu = false; sharing = true },
+                    )
+                }
+            }
+        }
     }, bottomBar = {
-        // The two actions people come for stay on screen however long the list is.
-        if (st != null && !st.selecting) Surface(tonalElevation = 3.dp) {
+        // The two actions people come for stay on screen however long the list is (not while typing: the keyboard
+        // leaves little room, and that room belongs to the search results).
+        if (st != null && !st.selecting && !WindowInsets.isImeVisible) Surface(tonalElevation = 3.dp) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = { adding = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Add, null); Text(stringResource(R.string.add_item), Modifier.padding(start = 4.dp)) }
                 Button(
@@ -409,7 +470,11 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
         val colors = LocalPriceColors.current
         val r = st.result
         val locale = currentLocale()
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Edge-to-edge: the window is not resized for the keyboard, so the list stops above it itself.
+        LazyColumn(
+            Modifier.padding(pad).consumeWindowInsets(pad).imePadding(), state = listState,
+            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             if (st.entries.isNotEmpty()) item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp)) {
@@ -418,7 +483,7 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
                         val cheapest = r.cheapestSingleStore
                         if (cheapest != null && r.savingCents != null && r.savingCents!! > 0) {
                             Text(
-                                stringResource(R.string.saving_summary, s.storeById[cheapest.storeId]?.name ?: "", money(cheapest.totalCents), money(r.savingCents!!)),
+                                stringResource(R.string.saving_summary, s.storeName(cheapest.storeId), money(cheapest.totalCents), money(r.savingCents!!)),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -445,9 +510,10 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
             if (plan != null && plan.storeIds.size >= 2) item {
                 TwoStorePlanCard(plan, st, money)
             }
-            if (st.entries.isNotEmpty()) item(key = "search") {
+            if (st.entries.isNotEmpty()) item(key = SEARCH_ITEM_KEY) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ListSearchField(st.filters.query, vm::setQuery, stringResource(R.string.list_search_hint))
+                    // Focused: scroll the field to the top so the matching items fill the space above the keyboard.
+                    ListSearchField(st.filters.query, vm::setQuery, stringResource(R.string.list_search_hint), listState = listState)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterMenu(
                             label = stringResource(R.string.filter_show, stringResource(statusLabel(st.filters.status))),
@@ -457,11 +523,11 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
                         )
                         // The stores some item is cheapest at; the chosen one stays offered even when that changes.
                         val bestAt = (r.lines.mapNotNull { it.storeId } + listOfNotNull(st.filters.storeId)).distinct()
-                            .mapNotNull { s.storeById[it] }.sortedWith { a, b -> order.compare(a.name, b.name) }
+                            .map { it to s.storeName(it) }.filter { it.second.isNotEmpty() }.sortedWith { a, b -> order.compare(a.second, b.second) }
                         if (bestAt.isNotEmpty()) FilterMenu(
-                            label = st.filters.storeId?.let { stringResource(R.string.filter_best_store, s.storeById[it]?.name ?: "") } ?: stringResource(R.string.filter_best_store_any),
+                            label = st.filters.storeId?.let { stringResource(R.string.filter_best_store, s.storeName(it)) } ?: stringResource(R.string.filter_best_store_any),
                             selected = st.filters.storeId != null,
-                            options = listOf<Pair<String?, String>>(null to stringResource(R.string.filter_any)) + bestAt.map { it.id to it.name },
+                            options = listOf<Pair<String?, String>>(null to stringResource(R.string.filter_any)) + bestAt.map { (id, name) -> id to name },
                             current = st.filters.storeId, onPick = vm::setStoreFilter,
                         )
                         val categories = st.entries.mapNotNull { s.productById[it.item.productId]?.category }.distinct().sortedWith(order)
@@ -497,7 +563,7 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
                 mode, visible, category = { s.productById[it.first.item.productId]?.category },
                 tags = { s.productById[it.first.item.productId]?.tags.orEmpty() }, order = order, onlyTag = st.filters.tag,
                 skipped = { it.first.disabled },
-                store = { (_, line) -> line?.storeId?.let { id -> StoreRef(id, s.storeById[id]?.name ?: "") } },
+                store = { (_, line) -> line?.storeId?.let { id -> StoreRef(id, s.storeName(id)) } },
             )
             if (mode == GroupMode.TAG && groups.sumOf { it.items.size } > visible.size) item(key = "tag-note") {
                 Text(stringResource(R.string.group_tag_repeat_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -531,7 +597,7 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
                                     line == null -> stringResource(R.string.item_skipped)
                                     line.storeId == null -> stringResource(R.string.unpriced_item)
                                     else -> buildString {
-                                        append(s.storeById[line.storeId]?.name ?: "")
+                                        append(s.storeName(line.storeId))
                                         append(" · ")
                                         if (entry.item.amount != null) append(stringResource(R.string.unit_price, money(line.unitCents ?: 0), unitLabel(product?.packUnit)))
                                         else append(stringResource(R.string.each_price, money(line.unitCents ?: 0)))
@@ -591,7 +657,7 @@ fun ListDetailScreen(onBack: () -> Unit, onStartShopping: (listId: String, store
                                 if (i > 0) HorizontalDivider()
                                 Row(Modifier.padding(vertical = 12.dp)) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(s.storeById[t.storeId]?.name ?: "", style = MaterialTheme.typography.titleSmall)
+                                        Text(s.storeName(t.storeId), style = MaterialTheme.typography.titleSmall)
                                         Text(
                                             if (t.complete) stringResource(R.string.all_priced, t.pricedItems) else stringResource(R.string.n_of_m_priced, t.pricedItems, t.totalItems),
                                             style = MaterialTheme.typography.bodySmall, color = if (t.complete && !t.stale) MaterialTheme.colorScheme.onSurfaceVariant else colors.warning,
@@ -703,7 +769,7 @@ private fun TwoStorePlanCard(plan: LimitedPlan, st: ListDetailState, money: (Lon
     val s = st.snapshot
     val colors = LocalPriceColors.current
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val names = plan.storeIds.joinToString(" + ") { s.storeById[it]?.name ?: "" }
+    val names = plan.storeIds.joinToString(" + ") { s.storeName(it) }
     val cheapestSingle = st.result.cheapestSingleStore
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -718,7 +784,7 @@ private fun TwoStorePlanCard(plan: LimitedPlan, st: ListDetailState, money: (Lon
             }
             val saving = plan.savingVsSingleCents
             if (saving != null && saving > 0 && cheapestSingle != null) {
-                Text(stringResource(R.string.plan_saves, money(saving), s.storeById[cheapestSingle.storeId]?.name ?: ""), style = MaterialTheme.typography.bodyMedium, color = colors.cheapest)
+                Text(stringResource(R.string.plan_saves, money(saving), s.storeName(cheapestSingle.storeId)), style = MaterialTheme.typography.bodyMedium, color = colors.cheapest)
             }
             val fewer = st.result.bestSplitStoreCount - plan.storeIds.size
             Text(
@@ -738,10 +804,48 @@ private fun TwoStorePlanCard(plan: LimitedPlan, st: ListDetailState, money: (Lon
                     val storeId = plan.assignments[e.item.productId] ?: return@forEach
                     Row(Modifier.padding(vertical = 2.dp)) {
                         Text(stringResource(R.string.name_times_amount, s.productById[e.item.productId]?.name ?: "", e.item.amount?.let { a -> formatAmount(a, currentLocale()) + " " + unitLabel(s.productById[e.item.productId]?.packUnit) } ?: e.item.quantity.toString()), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text(s.storeById[storeId]?.name ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(s.storeName(storeId), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
     }
+}
+
+/** Picks how the list is written, then opens the share sheet. Skipped items are left out; filters are ignored. */
+@Composable
+private fun ShareListDialog(st: ListDetailState, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val share = app.example.pricetracker.ui.rememberShareTexts(st.snapshot.settings.currency)
+    val name = st.info?.name.orEmpty()
+    fun send(format: ListShareFormat) {
+        val rows = st.all.filterNot { it.first.disabled }.map { (entry, line) ->
+            val product = st.snapshot.productById[entry.item.productId]
+            ShareText.ListRow(
+                name = product?.name.orEmpty(), quantity = entry.item.quantity,
+                amount = entry.item.amount?.let { share.amount(it) + " " + unitLabel(product?.packUnit) },
+                ticked = entry.ticked, cents = line?.lineCents, store = line?.storeId?.let(st.snapshot::storeName),
+            )
+        }.filter { it.name.isNotEmpty() }
+        context.shareText(name, ShareText.list(name, rows, format, st.result, share.labels, share.money, st.snapshot::storeName))
+        onDismiss()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.share_list_format)) },
+        text = {
+            Column {
+                for ((format, label) in listOf(
+                    ListShareFormat.CHECKLIST_PRICES to R.string.share_format_checklist_prices,
+                    ListShareFormat.CHECKLIST to R.string.share_format_checklist,
+                    ListShareFormat.BULLETS to R.string.share_format_bullets,
+                )) TextButton(onClick = { send(format) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(label), modifier = Modifier.fillMaxWidth())
+                }
+                Text(stringResource(R.string.share_format_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

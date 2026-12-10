@@ -236,6 +236,7 @@ private fun AppNav(importSession: TextImportSession, main: MainViewModel) {
                     onOpenStale = { nav.navigate("stale") },
                     onReceiptStarted = { nav.navigate("receiptScan") },
                     onImportText = { nav.navigate("importText") },
+                    onOpenFeeds = { nav.navigate(FEEDS_ROUTE) },
                 )
             }
             composable("lists") { ListsScreen(onOpenList = { nav.navigate("list/$it") }) }
@@ -243,7 +244,8 @@ private fun AppNav(importSession: TextImportSession, main: MainViewModel) {
             composable("spending") {
                 SpendingScreen(onOpenPurchase = { nav.navigate("purchase/$it") }, onScanReceipt = { receiptSheet = true })
             }
-            composable("settings") { SettingsScreen(onOpenParsers = { nav.navigate("parsers") }) }
+            composable("settings") { SettingsScreen(onOpenParsers = { nav.navigate("parsers") }, onNavigate = { nav.navigate(it) }) }
+            syncRoutes(nav) // the sync flavour's screens (spaces, feeds); none offline
             composable("parsers") {
                 ParserListScreen(onBack = { nav.popBackStack() }, onOpen = { id -> nav.navigate("parserEdit?id=${id.orEmpty()}") })
             }

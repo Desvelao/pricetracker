@@ -1,10 +1,13 @@
 package app.example.pricetracker
 
 import app.example.pricetracker.domain.PurchaseSummary
+import app.example.pricetracker.domain.PurchaseLineSummary
 import app.example.pricetracker.domain.PriceResolver
 import app.example.pricetracker.data.repo.ListInfo
 import app.example.pricetracker.domain.CurrentPrice
 import app.example.pricetracker.domain.ListResult
+import app.example.pricetracker.data.repo.ListEntry
+import app.example.pricetracker.domain.ListItem
 import app.example.pricetracker.domain.Product
 import app.example.pricetracker.domain.Store
 import java.time.LocalDate
@@ -72,6 +75,36 @@ class SearchFiltersTest {
         val all = listOf(p("1", "a", 100), p("2", "b", 300), p("3", "a", 200))
         assertEquals(listOf("1", "3"), filterPurchases(all, "a", PurchaseSort.DATE).map { it.id })
         assertEquals(listOf("2", "3", "1"), filterPurchases(all, null, PurchaseSort.AMOUNT).map { it.id })
+    }
+
+    private fun line(i: Int, label: String, cents: Long, product: Product?) =
+        PurchaseLineRow(i, PurchaseLineSummary("l$i", product?.id, label, 1.0, cents, cents), product)
+    private val receipt = listOf(
+        line(0, "LECHE ENT 1L", 120, Product("milk", "Milk", brand = "Farm", category = "Dairy", tags = listOf("breakfast"))),
+        line(1, "PAN BARRA", 90, Product("bread", "Bread", category = "Bakery", tags = listOf("breakfast"))),
+        line(2, "BOLSA", 10, null),
+        line(3, "AGUACATE", 250, Product("avocado", "Ávocado", category = "Fruit")),
+    )
+    private fun lineIds(f: PurchaseLineFilters = PurchaseLineFilters(), sort: PurchaseLineSort = PurchaseLineSort.NAME) =
+        filterPurchaseLines(receipt, f, sort).map { it.index }
+
+    @Test fun purchaseLinesSortByNameByDefaultAndKeepTheirIndex() {
+        // Product name, else the printed text; accents sort with their letter.
+        assertEquals(listOf(3, 2, 1, 0), lineIds())
+        assertEquals(listOf(3, 0, 1, 2), lineIds(sort = PurchaseLineSort.AMOUNT))
+        assertEquals(listOf(0, 1, 2, 3), lineIds(sort = PurchaseLineSort.RECEIPT))
+    }
+
+    @Test fun purchaseLinesSearchAndFilters() {
+        assertEquals(listOf(0), lineIds(PurchaseLineFilters("leche")))
+        assertEquals(listOf(0), lineIds(PurchaseLineFilters("farm")))
+        assertEquals(listOf(2), lineIds(PurchaseLineFilters("bolsa")))
+        assertEquals(listOf(3), lineIds(PurchaseLineFilters("avocado")))
+        assertEquals(listOf(1, 0), lineIds(PurchaseLineFilters(tag = "breakfast")))
+        // A line without a product never matches a category.
+        assertEquals(listOf(1), lineIds(PurchaseLineFilters(category = "Bakery")))
+        assertEquals(true, PurchaseLineFilters(tag = "x").isActive)
+        assertEquals(false, PurchaseLineFilters().isActive)
     }
 
     private val d = LocalDate.of(2026, 11, 19)
@@ -142,5 +175,17 @@ class SearchFiltersTest {
         assertEquals(listOf("oil", "rice", "milk"), ids(StoreProductSort.NAME))
         assertEquals(listOf("milk", "rice", "oil"), ids(StoreProductSort.PRICE))
         assertEquals(listOf("oil", "rice", "milk"), ids(StoreProductSort.PRICE_GAP))
+    }
+
+    @Test fun shoppingSearchMatchesNameBrandAndBarcodeAndKeepsOrder() {
+        val products = listOf(
+            Product("a", "Leche entera", brand = "Pascual"), Product("b", "Pan"), Product("c", "Yogur"),
+        ).associateBy { it.id }
+        val entries = listOf("c", "a", "b").map { ListEntry("e$it", ListItem(it, 1), ticked = false) }
+        assertEquals(entries, filterShoppingEntries(entries, "  ", products))
+        assertEquals(listOf("ea"), filterShoppingEntries(entries, "LECHE", products).map { it.id })
+        assertEquals(listOf("ea"), filterShoppingEntries(entries, "pascual", products).map { it.id })
+        assertEquals(listOf("ea", "eb"), filterShoppingEntries(entries, "pa", products).map { it.id }) // Pascual, Pan: list order kept
+        assertEquals(emptyList<String>(), filterShoppingEntries(entries, "zzz", products).map { it.id })
     }
 }

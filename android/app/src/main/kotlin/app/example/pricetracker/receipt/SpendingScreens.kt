@@ -1,5 +1,12 @@
 package app.example.pricetracker.receipt
 
+import app.example.pricetracker.domain.ShareText
+import app.example.pricetracker.ui.ShareTextButton
+import app.example.pricetracker.ui.rememberShareTexts
+import app.example.pricetracker.ui.shareText
+import app.example.pricetracker.ui.formatAmount
+import app.example.pricetracker.ui.unitLabel
+import app.example.pricetracker.ui.SEARCH_ITEM_KEY
 import androidx.compose.ui.semantics.onClick
 import app.example.pricetracker.ui.FilterMenu
 import app.example.pricetracker.ui.ClearFiltersChip
@@ -8,6 +15,22 @@ import app.example.pricetracker.data.repo.SortKey
 import app.example.pricetracker.data.repo.SettingsRepository
 import app.example.pricetracker.filterPurchases
 import app.example.pricetracker.PurchaseSort
+import app.example.pricetracker.PurchaseLineFilters
+import app.example.pricetracker.PurchaseLineRow
+import app.example.pricetracker.PurchaseLineSort
+import app.example.pricetracker.filterPurchaseLines
+import app.example.pricetracker.data.repo.GroupKey
+import app.example.pricetracker.data.repo.GroupMode
+import app.example.pricetracker.domain.nameOrder
+import app.example.pricetracker.ui.GroupHeader
+import app.example.pricetracker.ui.GroupMenu
+import app.example.pricetracker.ui.ListSearchField
+import app.example.pricetracker.ui.groupedBy
+import app.example.pricetracker.ui.rememberNameOrder
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.FlowRow
@@ -204,6 +227,8 @@ fun SpendingScreen(onOpenPurchase: (String) -> Unit, onScanReceipt: () -> Unit, 
     val money = rememberMoney(s.currency)
     val locale = currentLocale()
     val monthFormat = remember(locale) { DateTimeFormatter.ofPattern("LLLL yyyy", locale) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val share = rememberShareTexts(s.currency)
     val dayFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
 
     if (!s.hasAny) {
@@ -238,7 +263,12 @@ fun SpendingScreen(onOpenPurchase: (String) -> Unit, onScanReceipt: () -> Unit, 
         ) { Text(stringResource(R.string.delete)) }
     }
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (!s.selecting) item { Text(stringResource(R.string.tab_spending), style = MaterialTheme.typography.headlineMedium) }
+        if (!s.selecting) item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.tab_spending), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                app.example.pricetracker.SyncStatusAction()
+            }
+        }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = vm::previous) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_month)) }
@@ -247,6 +277,11 @@ fun SpendingScreen(onOpenPurchase: (String) -> Unit, onScanReceipt: () -> Unit, 
                     textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = vm::next, enabled = !s.isCurrentMonth) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_month)) }
+                if (!s.selecting) ShareTextButton {
+                    val month = s.month.format(monthFormat).replaceFirstChar { it.titlecase(locale) }
+                    val stores = s.byStore.map { ShareText.StoreSpendRow(s.storeNames[it.storeId].orEmpty(), it.cents, it.purchases) }
+                    context.shareText(month, ShareText.spendingMonth(month, s.monthTotalCents, s.inMonth.size, stores, share.labels, share.money))
+                }
             }
         }
         item {
@@ -440,17 +475,53 @@ private fun MonthChart(series: List<MonthTotal>, money: (Long) -> String, locale
 
 // ---- purchase detail ----------------------------------------------------------------------------------------
 
+/** The lines the search and filters leave, in the chosen order; [tags] and [categories] are those of the whole purchase. */
+data class PurchaseLinesView(
+    val shown: List<PurchaseLineRow>, val filters: PurchaseLineFilters, val sort: PurchaseLineSort, val group: GroupMode,
+    val tags: List<String>, val categories: List<String>,
+)
+
+private fun lineSortLabel(s: PurchaseLineSort) = when (s) {
+    PurchaseLineSort.NAME -> R.string.sort_name
+    PurchaseLineSort.AMOUNT -> R.string.sort_amount
+    PurchaseLineSort.RECEIPT -> R.string.sort_receipt_order
+}
+
 @HiltViewModel
 class PurchaseDetailViewModel @Inject constructor(
     handle: SavedStateHandle,
     private val purchases: PurchaseRepository,
     private val images: ReceiptImageStore,
     book: PriceBook,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     val id: String = checkNotNull(handle["id"])
     val purchase = purchases.observe(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val lines = purchases.observeLines(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList<PurchaseLineSummary>())
     val snapshot = book.snapshot.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    // Search and filters are not saved; the sort and grouping are.
+    private val filters = MutableStateFlow(PurchaseLineFilters())
+    fun setQuery(q: String) { filters.value = filters.value.copy(query = q) }
+    fun setCategory(c: String?) { filters.value = filters.value.copy(category = c) }
+    fun setTag(t: String?) { filters.value = filters.value.copy(tag = t) }
+    fun clearFilters() { filters.value = PurchaseLineFilters() }
+    fun setSort(sort: PurchaseLineSort) { viewModelScope.launch { settings.setSort(SortKey.PURCHASE_LINES, sort) } }
+    fun setGroup(mode: GroupMode) { viewModelScope.launch { settings.setGroup(GroupKey.PURCHASE_LINES, mode) } }
+    private val locale = MutableStateFlow(Locale.ROOT)
+    fun setLocale(l: Locale) { locale.value = l }
+
+    val view = combine(lines, book.snapshot, filters, locale) { all, snap, f, loc ->
+        val names = nameOrder(loc)
+        val rows = all.mapIndexed { i, line -> PurchaseLineRow(i, line, line.productId?.let(snap.productById::get)) }
+        val sort = snap.settings.sortOf(SortKey.PURCHASE_LINES, PurchaseLineSort.NAME)
+        PurchaseLinesView(
+            shown = filterPurchaseLines(rows, f, sort, names), filters = f, sort = sort,
+            group = snap.settings.groupOf(GroupKey.PURCHASE_LINES),
+            tags = rows.flatMap { it.product?.tags.orEmpty() }.distinct().sortedWith(names),
+            categories = rows.mapNotNull { it.product?.category }.distinct().sortedWith(names),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     suspend fun photo() = images.load(id)
 
@@ -480,9 +551,15 @@ class PurchaseDetailViewModel @Inject constructor(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PurchaseDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: PurchaseDetailViewModel = hiltViewModel()) {
     val purchase by vm.purchase.collectAsStateWithLifecycle()
+    val shown by vm.view.collectAsStateWithLifecycle()
+    val viewLocale = currentLocale()
+    LaunchedEffect(viewLocale) { vm.setLocale(viewLocale) }
+    val listState = rememberLazyListState()
+    val order = rememberNameOrder()
     val lines by vm.lines.collectAsStateWithLifecycle()
     val snap by vm.snapshot.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
@@ -492,6 +569,8 @@ fun PurchaseDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: Purch
     val s = snap
     val locale = currentLocale()
     val dayFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val share = rememberShareTexts(p?.currency ?: "EUR")
     val photo by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, p?.photoVersion) {
         value = if (p?.photoVersion != null) vm.photo()?.asImageBitmap() else null
     }
@@ -500,6 +579,21 @@ fun PurchaseDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: Purch
         topBar = {
             BackTopBar(s?.storeById?.get(p?.storeId)?.name ?: "", onBack) {
                 if (p != null) {
+                    if (s != null) ShareTextButton {
+                        val store = s.storeName(p.storeId)
+                        val rows = lines.map { l ->
+                            val q = when {
+                                l.quantity == 1.0 -> null
+                                l.quantity % 1.0 == 0.0 -> l.quantity.toLong().toString()
+                                else -> formatAmount(l.quantity, locale)
+                            }
+                            val product = l.productId?.let(s.productById::get)
+                            val unit = product?.takeIf { it.pricedPerUnit && q != null }?.let { unitLabel(it.packUnit) }
+                            ShareText.PurchaseRow(l.label, q, l.lineCents, unit)
+                        }
+                        val shareMoney = { c: Long -> app.example.pricetracker.domain.Money.format(c, p.currency, locale) }
+                        context.shareText(store, ShareText.purchase(store, dayFormat.format(p.date), rows, p.totalCents, share.labels, shareMoney))
+                    }
                     IconButton(onClick = { onEdit(p.id) }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_purchase)) }
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete_purchase)) }
                 }
@@ -510,7 +604,7 @@ fun PurchaseDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: Purch
         val money = rememberMoney(p.currency)
         val linesSum = lines.sumOf { it.lineCents }
         val draft = p.toDraft(lines)
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyColumn(Modifier.padding(pad).consumeWindowInsets(pad).imePadding(), state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
@@ -544,30 +638,72 @@ fun PurchaseDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: Purch
                 }
             }
             item { Text(stringResource(R.string.receipt_lines), style = MaterialTheme.typography.titleMedium) }
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        lines.forEachIndexed { i, line ->
-                            if (i > 0) HorizontalDivider()
-                            Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                val product = s.productById[line.productId]
-                                Column(Modifier.weight(1f)) {
-                                    Text(product?.name ?: line.label, style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        line.label + " · " + DecimalFormat("0.###", DecimalFormatSymbols(locale)).format(line.quantity) +
-                                            // A fractional quantity is a weight or volume: show the product's unit with it.
-                                            (if (line.quantity % 1.0 != 0.0) s.productById[line.productId]?.packUnit?.let { " $it" }.orEmpty() else "") +
-                                            " × " + money(line.unitCents),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    LineQuantity(
-                                        product?.name ?: line.label, line.quantity, product?.pricedPerUnit == true, product?.packUnit,
-                                        canSet = { draft.withQuantity(i, it) != null },
-                                        onStep = { by -> vm.setQuantity(line.id) { it + by } },
-                                        onType = { typingId = line.id },
-                                    )
+            val v = shown
+            if (v != null && lines.isNotEmpty()) {
+                val f = v.filters
+                item(key = SEARCH_ITEM_KEY) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Focused: scroll the field to the top so the matching items fill the space above the keyboard.
+                        ListSearchField(f.query, vm::setQuery, stringResource(R.string.search_purchase_lines), listState = listState)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (v.categories.isNotEmpty()) FilterMenu(
+                                label = f.category ?: stringResource(R.string.filter_category_any),
+                                selected = f.category != null,
+                                options = listOf<Pair<String?, String>>(null to stringResource(R.string.filter_any)) + v.categories.map { it to it },
+                                current = f.category, onPick = vm::setCategory,
+                            )
+                            if (v.tags.isNotEmpty()) FilterMenu(
+                                label = f.tag?.let { stringResource(R.string.filter_tag_value, it) } ?: stringResource(R.string.filter_tag_any),
+                                selected = f.tag != null,
+                                options = listOf<Pair<String?, String>>(null to stringResource(R.string.filter_any)) + v.tags.map { it to it },
+                                current = f.tag, onPick = vm::setTag,
+                            )
+                            FilterMenu(
+                                label = stringResource(R.string.sort_prefix, stringResource(lineSortLabel(v.sort))), selected = false,
+                                options = PurchaseLineSort.entries.map { it to stringResource(lineSortLabel(it)) }, current = v.sort, onPick = vm::setSort,
+                            )
+                            GroupMenu(v.group, listOf(GroupMode.NONE, GroupMode.CATEGORY, GroupMode.TAG), vm::setGroup)
+                            if (f.isActive) ClearFiltersChip(vm::clearFilters)
+                        }
+                    }
+                }
+                if (v.shown.isEmpty()) item(key = "no-matches") {
+                    Text(stringResource(R.string.list_no_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val groups = groupedBy(
+                    v.group, v.shown, category = { it.product?.category }, tags = { it.product?.tags.orEmpty() },
+                    order = order, onlyTag = f.tag,
+                )
+                groups.filter { it.items.isNotEmpty() }.forEach { group ->
+                    if (v.group != GroupMode.NONE) item(key = "header-${group.key}") { GroupHeader(group) }
+                    item(key = "lines-${group.key}") {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(horizontal = 16.dp)) {
+                                group.items.forEachIndexed { pos, row ->
+                                    val line = row.line
+                                    val product = row.product
+                                    if (pos > 0) HorizontalDivider()
+                                    Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(row.name, style = MaterialTheme.typography.titleSmall)
+                                            Text(
+                                                line.label + " · " + DecimalFormat("0.###", DecimalFormatSymbols(locale)).format(line.quantity) +
+                                                    // A fractional quantity is a weight or volume: show the product's unit with it.
+                                                    (if (line.quantity % 1.0 != 0.0) product?.packUnit?.let { " $it" }.orEmpty() else "") +
+                                                    " × " + money(line.unitCents),
+                                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            // Quantity edits go by the line's place in the purchase, not in this sorted view.
+                                            LineQuantity(
+                                                row.name, line.quantity, product?.pricedPerUnit == true, product?.packUnit,
+                                                canSet = { draft.withQuantity(row.index, it) != null },
+                                                onStep = { by -> vm.setQuantity(line.id) { it + by } },
+                                                onType = { typingId = line.id },
+                                            )
+                                        }
+                                        Text(money(line.lineCents), style = MaterialTheme.typography.titleSmall)
+                                    }
                                 }
-                                Text(money(line.lineCents), style = MaterialTheme.typography.titleSmall)
                             }
                         }
                     }

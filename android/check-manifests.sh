@@ -22,8 +22,8 @@ done
 
 grep -q "android.permission.INTERNET" "$(manifest syncRelease)" || { echo "FAIL: syncRelease lacks INTERNET"; exit 1; }
 
-if grep -rEl "java\.net\.|okhttp3|io\.ktor" app/src/main core/domain/src/main core/data/src/main app/src/offline; then
-  echo "FAIL: network code outside src/sync"
+if grep -rEl "java\.net\.|okhttp3|io\.ktor|dev\.synckit\.android" app/src/main core/domain/src/main core/data/src/main app/src/offline; then
+  echo "FAIL: network code (or synckit-android) outside src/sync"
   exit 1
 fi
 

@@ -6,5 +6,4 @@
 -keep class com.google.android.gms.internal.mlkit_vision_** { *; }
 -dontwarn com.google.mlkit.**
 
-# WorkManager creates the worker by class name (reflection) in the sync flavour.
--keep class app.example.pricetracker.SyncWorker { <init>(...); }
+# The sync flavour's workers come from synckit-android, which ships its own keep rules (consumer-rules.pro).

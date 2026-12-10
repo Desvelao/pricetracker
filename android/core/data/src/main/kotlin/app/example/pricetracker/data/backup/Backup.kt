@@ -41,7 +41,8 @@ import kotlinx.serialization.json.Json
  * `shopping_list.afterTripOverride` (the list's own mode, null to follow the setting), which replaced it.
  * Version 6: the file is a ZIP holding `backup.json` (these classes, with [BackupFile.photos] empty),
  * `photos/<productId>.jpg` and, unless the user leaves them out, `receipts/<purchaseId>.jpg` (kept receipt photos).
- * Files of versions 1 to 5 are plain JSON and still import.
+ * Files of versions 1 to 5 are plain JSON and still import. `productLinks` (links from a product to a followed feed's
+ * product, sync flavour) was added later as a defaulted list, without a version bump.
  */
 @Serializable
 data class BackupFile(
@@ -60,6 +61,7 @@ data class BackupFile(
     val purchaseLines: List<BPurchaseLine> = emptyList(),
     val aliases: List<BAlias> = emptyList(),
     val parsers: List<BParser> = emptyList(),
+    val productLinks: List<BProductLink> = emptyList(),
 ) {
     companion object { const val CURRENT_VERSION = 6 }
 }
@@ -122,6 +124,12 @@ data class BackupFile(
 /** A receipt parser; [config] is the ParserConfigCodec JSON. */
 @Serializable data class BParser(
     val id: String, val name: String, val config: String,
+    val createdAt: Long, val updatedAt: Long, val deletedAt: Long? = null,
+)
+
+/** A link from a product to a followed feed's product (see ProductLinkEntity). */
+@Serializable data class BProductLink(
+    val id: String, val localProductId: String, val sourceUser: String, val remoteProductId: String, val included: Boolean = true,
     val createdAt: Long, val updatedAt: Long, val deletedAt: Long? = null,
 )
 
@@ -222,6 +230,7 @@ class BackupRepository @Inject constructor(
         array("purchaseLines", db.purchases().allLines().map { BPurchaseLine(it.id, it.purchaseId, it.productId, it.label, it.quantity, it.unitCents, it.lineCents, it.priceRecordId, it.sourceRef, it.createdAt, it.updatedAt, it.deletedAt) }, BPurchaseLine.serializer())
         array("aliases", db.aliases().all().map { BAlias(it.id, it.storeId, it.aliasKey, it.productId, it.createdAt, it.updatedAt, it.deletedAt) }, BAlias.serializer())
         array("parsers", db.parsers().all().map { BParser(it.id, it.name, it.config, it.createdAt, it.updatedAt, it.deletedAt) }, BParser.serializer())
+        array("productLinks", db.productLinks().all().map { it.toB() }, BProductLink.serializer())
         w.write("}")
     }
 
@@ -313,6 +322,9 @@ class BackupRepository @Inject constructor(
             products = products,
             stores = stores,
             parsers = parsers,
+            productLinks = f.productLinks.filter {
+                ok(it.id, it.createdAt, it.updatedAt, it.deletedAt) && it.localProductId in productIds && RowLimits.safeId(it.remoteProductId) && it.sourceUser.length <= MAX_TEXT_LENGTH
+            }.distinctBy { it.id },
             prices = prices,
             barcodes = f.barcodes.filter { ok(it.id, it.createdAt, it.updatedAt, it.deletedAt) && it.code.isNotBlank() && it.code.trim().length <= MAX_TEXT_LENGTH && it.productId in productIds }
                 .map { it.copy(code = it.code.trim()) }.distinctBy { it.id },
@@ -407,6 +419,9 @@ class BackupRepository @Inject constructor(
             val pa = db.parsers().all().associateBy { it.id }
             db.parsers().upsertAll(file.parsers.map { b -> ReceiptParserEntity(b.id, b.name, b.config, b.createdAt, b.updatedAt, b.deletedAt) }
                 .filter { mergeWins(it.updatedAt, it.deletedAt != null, pa[it.id]?.updatedAt, pa[it.id]?.deletedAt != null) })
+            val pk = db.productLinks().all().associateBy { it.id }
+            db.productLinks().upsertAll(file.productLinks.map { it.toEntity() }
+                .filter { mergeWins(it.updatedAt, it.deletedAt != null, pk[it.id]?.updatedAt, pk[it.id]?.deletedAt != null) })
         }
     }
 
@@ -422,6 +437,7 @@ class BackupRepository @Inject constructor(
         db.purchases().upsertLines(file.purchaseLines.map { it.toEntity() })
         db.aliases().upsertAll(file.aliases.map { b -> ReceiptAliasEntity(b.id, b.storeId, b.aliasKey, b.productId, b.createdAt, b.updatedAt, b.deletedAt) })
         db.parsers().upsertAll(file.parsers.map { b -> ReceiptParserEntity(b.id, b.name, b.config, b.createdAt, b.updatedAt, b.deletedAt) })
+        db.productLinks().upsertAll(file.productLinks.map { it.toEntity() })
     }
 
     /** Product photos come from the ZIP's image entries, or from the Base64 list of a JSON file. */
@@ -496,3 +512,6 @@ class BackupRepository @Inject constructor(
 
 internal fun BList.toEntity() = ShoppingListEntity(id, name, createdAt, updatedAt, deletedAt)
     .withAfterTrip(AfterTrip.ofOrNull(afterTripOverride))
+
+internal fun BProductLink.toEntity() = ProductLinkEntity(id, localProductId, sourceUser, remoteProductId, included, createdAt, updatedAt, deletedAt)
+internal fun ProductLinkEntity.toB() = BProductLink(id, localProductId, sourceUser, remoteProductId, included, createdAt, updatedAt, deletedAt)

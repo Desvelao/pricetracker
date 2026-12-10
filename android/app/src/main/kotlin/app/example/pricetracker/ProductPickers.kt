@@ -97,13 +97,15 @@ fun ProductPickerDialog(
  */
 @Composable
 fun MultiProductPickerDialog(
-    products: List<Product>, onList: Set<String>, onDismiss: () -> Unit, onConfirm: (Set<String>) -> Unit, onCreate: (String) -> Unit,
+    products: List<Product>, onList: Set<String>, onDismiss: () -> Unit, onConfirm: (Set<String>) -> Unit, onCreate: ((String) -> Unit)? = null,
+    title: String = stringResource(R.string.add_item), listedNote: String = stringResource(R.string.already_on_list),
+    confirmLabel: @Composable (Int) -> String = { pluralStringResource(R.plurals.add_n_items, it, it) },
 ) {
     var q by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf(emptySet<String>()) }
     val shown = rememberPickerResults(products, q)
     AlertDialog(
-        onDismissRequest = onDismiss, title = { Text(stringResource(R.string.add_item)) },
+        onDismissRequest = onDismiss, title = { Text(title) },
         text = {
             Column {
                 ListSearchField(q, { q = it }, stringResource(R.string.search_products))
@@ -115,17 +117,17 @@ fun MultiProductPickerDialog(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(checked, onCheckedChange = null)
-                            ProductChoiceText(p, Modifier.padding(start = 12.dp), note = if (p.id in onList) stringResource(R.string.already_on_list) else null)
+                            ProductChoiceText(p, Modifier.padding(start = 12.dp), note = if (p.id in onList) listedNote else null)
                         }
                     }
                     if (shown.isEmpty() && q.isNotBlank()) item { NoProductMatches() }
-                    if (canCreate(products, q)) item { PickerAction(stringResource(R.string.create_named, q.trim())) { onCreate(q.trim()); q = "" } }
+                    if (onCreate != null && canCreate(products, q)) item { PickerAction(stringResource(R.string.create_named, q.trim())) { onCreate(q.trim()); q = "" } }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(chosen) }, enabled = chosen.isNotEmpty()) {
-                Text(pluralStringResource(R.plurals.add_n_items, chosen.size, chosen.size))
+                Text(confirmLabel(chosen.size))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },

@@ -2,7 +2,8 @@
 
 Guidance for AI coding agents working in this repository. `README.md` is for humans.
 Phases 0 to 5 are implemented (5 = the sync server and the `sync` app flavour); phase 6 is not.
-A web UI for the sync server is planned but not built: see `SERVER_UI_PLAN.md`.
+Sync runs on synckit (`docs/synckit-app.md`): the server (synckit-server, with synckit's admin web UI, which supersedes
+`SERVER_UI_PLAN.md`), the `sync` flavour (synckit-android) and sharing (household spaces, price feeds) are done.
 
 ## What this is
 
@@ -11,7 +12,7 @@ price records, a headline (lowest current) price per product, history chart, sho
 single-store totals, a two-store plan, shopping mode, favourites, tags, barcodes (ML Kit scanner), product photos,
 stale-price review, unit prices, CSV export, receipt scanning (photo or PDF, on-device text recognition) with a
 mandatory review screen, a spending history by month and store, ZIP backup (data and photos) with replace and merge import, a duplicate-product
-merge tool, search, filters and bulk actions on lists and products, and optional sync with a self-hosted server (`server/`, Ktor + PostgreSQL) in the `sync` flavour.
+merge tool, search, filters and bulk actions on lists and products, and optional sync with a self-hosted server (`server/`, on synckit-server + PostgreSQL) in the `sync` flavour.
 
 ## Hard constraints (do not break)
 
@@ -24,7 +25,7 @@ merge tool, search, filters and bulk actions on lists and products, and optional
    (`android/app/build/intermediates/merged_manifests/{offlineDebug,syncDebug}/.../AndroidManifest.xml`) after any dependency
    change: offline must have no `INTERNET`. The sync flavour also gets WorkManager's wake-lock, boot and foreground-service
    permissions. No network code may go in `src/main`, `core/` or the `offline` source set (`core/data` only holds the
-   outbox, triggers and merge rules, no HTTP). Release builds are HTTPS only; plain HTTP to `10.0.2.2`/`localhost` exists only
+   trigger queue and the payload codec, no HTTP); only `src/sync` may use synckit-android (`check-manifests.sh` checks). Release builds are HTTPS only; plain HTTP to `10.0.2.2`/`localhost` exists only
    in `src/syncDebug`.
 2. **Docker-only toolchain.** Never ask the user to install Java, Gradle or the SDK. Everything runs through
    `docker compose run --rm dev ...` (or `make`).
@@ -36,6 +37,17 @@ merge tool, search, filters and bulk actions on lists and products, and optional
    builds on GitHub's runner, not in Docker; the Docker-only rule is about the user's host.
 6. **Data safety.** Any schema change needs a version bump and a real `Migration`. Never use destructive migration.
    The exported schema in `android/core/data/schemas/` is committed. (History was squashed to v1 on 2026-11-14.)
+   **Until the next release:** v0.1.0 shipped schema v7, and the release must upgrade it with one migration. Any further
+   Room change goes into `MIGRATION_7_8` (keep `version = 8`, rebuild so KSP rewrites `8.json`, extend
+   `ParserDataTest.migration7To8...`); never add v9 before the release. The sync flavour's raw `pt_*` tables did not exist
+   in v0.1.0, so change their `CREATE TABLE` in `SyncMeta` directly. Remove this note when the release is tagged.
+
+## Sync (synckit)
+This app syncs through synckit, used from the sibling checkout `../synckit` (composite build, mounted at
+/synckit in containers). Its integration spec is `docs/synckit-app.md`; the synckit commit it is
+integrated with is in `synckit.integration`. Use the `synckit` skill (`/synckit <stage>`) for sync work.
+Before changing sync code, run `/synckit update`. Never copy synckit code into this repo or edit
+../synckit unless asked: report what synckit is missing instead.
 
 ## Commands
 
@@ -43,12 +55,13 @@ merge tool, search, filters and bulk actions on lists and products, and optional
 make image                       # once, and after Dockerfile changes
 make check                       # the standard check: unit tests (both flavours) and lint
 docker compose run --rm dev ./gradlew assembleDebug   # also part of "done" (make build)
-make dev                         # both dev APKs into dist/ (dev-offline / dev-sync for one): id <APP_ID>.dev, name "<APP_NAME> Dev",
+make dev                         # both dev APKs into dist/ (dev-offline / dev-sync for one): id <APP_ID>.dev.<flavour>, name "<APP_NAME> Dev <Flavour>" (both install together),
                                  # versionName <version>-YYYYMMDDHHmm, versionCode yyMMddHH; debug only
 make install-dev                 # needs a device (adb connect) or emulator; install-dev-sync / install too
 make release                     # signed APKs and AABs; needs android/keystore.properties
 make check-manifests             # after dependency changes
-docker compose run --rm server-dev ./gradlew test        # sync server tests (make server-test; make stack-test uses PostgreSQL)
+make server-test                 # sync server tests on a throwaway PostgreSQL (test-db service); needs ../synckit
+make server-dev                  # run the server from source on :8080, open sign-up; make conformance runs synckit's suite on it
 ```
 
 `RUN` defaults to the Docker wrapper; the release workflow calls `make check RUN=`, `make check-manifests RUN=` and
@@ -68,30 +81,95 @@ Phase 5). Paths below are relative to `android/`.
 core/domain/  pure Kotlin/JVM: models, PriceResolver (current/headline/stale/unit price), ListCalculator (totals and
               `bestWithMaxStores`), CsvExporter, Money, SpendingCalculator, and `receipt/` (LineRebuilder, ReceiptParser,
               AliasMatcher, ReceiptDraft). JUnit; receipt fixtures are text files in `src/test/resources/receipts/`.
-core/data/    Room (entities, DAOs, AppDatabase v7, MIGRATION_1_2 / 2_3 / 3_4 / 4_5 / 5_6 / 6_7), repositories, PhotoStore, ReceiptImageStore, DataStore
-              settings, backup, `sync/` (SyncRepository: outbox, cursor, apply pulled rows; no network), ProductMerger.
+core/data/    Room (entities, DAOs, AppDatabase v8, MIGRATION_1_2 / 2_3 / 3_4 / 4_5 / 5_6 / 6_7 / 7_8), repositories, PhotoStore, ReceiptImageStore, DataStore
+              settings, backup, `sync/` (SyncRepository: the trigger queue; SyncCodec: rows <-> payloads; no network),
+              ProductMerger.
 app/          Hilt, navigation, PriceBook (Snapshot of all derived prices), screens + ViewModels, theme.
-              `src/offline` (stubs, INTERNET removed), `src/sync` (HTTP client, SyncEngine, WorkManager, Settings > Sync UI),
-              `src/syncDebug` (cleartext only for the emulator host), `src/testSync` (SyncApiTest).
-server/       Ktor + PostgreSQL sync server (Flyway migrations, `Store.kt` = all SQL, tests on H2 or PostgreSQL). Own Gradle build.
-shared/protocol/  the sync wire types (kotlinx.serialization), a Gradle module included by both builds via `../shared/protocol`.
+              `src/offline` (stubs, INTERNET removed, queue off), `src/sync` (synckit-android: `SyncModule`,
+              `sync/` = SyncController, OutboxDrain, TableAdapter, SyncMeta; Settings > Sync UI), `src/syncDebug` (cleartext
+              only for the emulator host), `src/testSync` (SyncAdapterTest; SyncEndToEndTest, skipped unless SYNC_E2E_URL).
+server/       sync server on synckit-server (composite build of ../synckit): `PriceTrackerApp.kt` (types, merges, hooks, admin
+              page, routes), `Validation.kt`, `PriceIndex.kt` (`price_index` app table, Flyway `db/pricetracker`), `Routes.kt`,
+              `WebUi.kt` + `src/main/resources/pricetracker-web/` (the users' web app at /web/: plain JS modules, no build,
+              only synckit's API; strict CSP, so no inline styles or scripts; DOM built with `h()`, never innerHTML).
+              Branding (`branding { }`: name, `pricetracker-branding/logo.svg`, `BuildInfo.VERSION` = APP_VERSION_NAME at
+              build time) applies to /admin/, /account/ and /web/.
+              Own Gradle build; tests need PostgreSQL (`make server-test`).
 ```
 
 ## Rules that are easy to get wrong
 
-- **Sync (Phase 5).** Local DB stays the source of truth. SQLite triggers (`AppDatabase.createSyncTriggers`) copy every
-  INSERT/UPDATE of a synced table into `sync_outbox` while `sync_state.enabled = 1` and `applying = 0`, so repositories never
-  know about sync. Soft delete is an UPDATE, so deletes sync. `SyncRepository.apply` sets `applying = 1` while writing
-  pulled rows so they are not pushed back. **Any code that edits a synced row must set a new `updatedAt`**, or the server
-  (and `apply`) ignore it. Rules everywhere (server `Store.push`, `SyncRepository.apply`, backup merge): later `updatedAt`
-  wins, equal timestamps: delete wins. `clearAllTables` wipes `sync_state`, so `importReplace` saves and restores it, and the
-  UI hides Replace-import while syncing. A phone syncs its one dataset with one space at a time (switching space re-queues
-  everything); there is no per-row space tag. Sync rows are the backup `B*` DTOs as JSON, so new columns need defaults.
-  Price attribution (`recordedBy`, `deviceName`) is stamped at first push. Photos sync through separate endpoints; receipt
-  photos never sync. Triggers are not in Room's schema JSON: a new synced table needs a trigger entry in `SYNC_TABLES`, a
-  `queueX` DAO query, a `SyncRows` mapper, a case in `SyncRepository.apply`, and the table name in `Protocol.TABLES`.
-- **Server** never trusts the client: `Store.validate` checks table, id, size, time, price; spaces are 404 to non-members; invite
-  codes and tokens are stored hashed. Do not log request bodies. Run its tests on PostgreSQL too (`make stack-test`) when changing SQL.
+- **Several servers (sync flavour; `docs/synckit-app.md` "Several servers").** synckit-android connections: accounts
+  and public-feed-only ones. Each record syncs with one server: its `pt_sync_meta.server_id`, else its parent's, else the
+  *home* connection (`pt_server.sync_mine`, at most one; none: own data stays local). Every `pt_*` row has `server_id`;
+  `TableAdapter` implements synckit's server-aware methods and must never touch another server's rows. Pass `server` to
+  `Outbox.record`; read per-connection state through `SyncController` (`servers`, `statusOf`, `usage(id)`).
+- **Sync (synckit; details in `docs/synckit-app.md`).** Local DB stays the source of truth. SQLite triggers
+  (`AppDatabase.createSyncTriggers`) copy every INSERT/UPDATE of a synced table into `sync_outbox` (type, id) while
+  `sync_state.enabled = 1` and `applying = 0`, so repositories never know about sync; soft delete is an UPDATE, so deletes
+  sync. Only the sync flavour enables it. Its `OutboxDrain` turns queued rows into synckit outbox entries: the payload is the
+  backup `B*` row as JSON (`SyncCodec`; new columns need defaults), only fields that differ from `pt_sync_meta.shadow` (what
+  the server last had) are sent, in the row's space, else its parent's (price/barcode/tag/alias -> product, item -> list,
+  purchase_line -> purchase), else the personal space. Nothing drains while signed out; `backfill` queues every row without
+  `pt_sync_meta` (first upload). `TableAdapter` writes pulled rows with plain SQL and `applying = 1` so they are not sent back;
+  a server delete or a refused change hard-deletes the local row (except `QUOTA_EXCEEDED`: synckit keeps that change
+  queued with its local copy and retries it), and leaving a space deletes its rows. The storage quota counts records and
+  photos of every space the user owns (a household counts against its creator); Settings > Sync shows "storage full"
+  (`SyncStatus.quotaExceeded`) and usage (`SyncController.usage`). **Deleting does not free server space in this app:** a
+  soft delete syncs as a `deletedAt` edit, so the record stays live on the server and grows; while full, deletes wait too.
+  Only an admin raising the quota (or the default) unblocks a full account. This was decided; don't "fix" it silently. Sync metadata lives in
+  the raw tables `pt_sync_meta` / `pt_photo_pending` / `pt_receipt_pending` / `pt_paused_record` / `pt_state` / `pt_space` / `pt_feed_record` / `pt_feed_rule` (sync
+  flavour only, not in Room's schema), never in Room
+  columns, because code that upserts whole entities would reset it. The server merges per field (later push wins,
+  `item.ticked`: true wins); `updatedAt` still matters for backup merge (later wins, equal: delete wins), so **any code that
+  edits a synced row must set a new `updatedAt`**. `clearAllTables` wipes `sync_state`, so `importReplace` saves and restores
+  it, and the UI hides Replace-import while signed in. The server stamps `recordedBy` on new prices; the drain adds
+  `deviceName`. Product photos are the `photo` attachment (uploaded when `photoUpdatedAt` changes, downloaded after a sync);
+  receipt photos are the purchase's `receipt` attachment, only while the receipt photos switch is on (off by default):
+  `photoUpdatedAt` is not in the payload, so the drain reads it from the
+  row, sends a removal only for a photo it had in step (`photo_stamp` set), never uploads over one waiting in
+  `pt_receipt_pending`, and `afterSync` writes downloads with the stamp and meta together (nothing is queued back).
+  **What this phone syncs** (`sync/SyncScope.kt`, device-local, `pt_state` `sync_scope`, Settings > Sync): groups
+  PRODUCTS (product, barcode, tag, product_link), STORES (store, parser), LISTS, PURCHASES (with lines), PRODUCT_PHOTOS,
+  RECEIPT_PHOTOS; price and alias need PRODUCTS and STORES, item needs LISTS and PRODUCTS, photos their parent group.
+  Off pauses: the drain skips the type (its queue rows are cleared, meta untouched), `TableAdapter` parks pulled records
+  and deletes in `pt_paused_record` (`Paused`; synckit has no public re-pull), leaving a space still deletes, moves skip
+  paused types. On (`SyncScopeStore.set`): replay the parked records (fields edited here meanwhile, local vs shadow, are
+  written back over them), then queue the whole table so the drain sends what changed. Feeds, `feed_rule` and `prefs`
+  always sync. Settings that sync: currency, stale days and default after-trip, as one `prefs` record per account (`sync/Prefs.kt`,
+  id `prefs_<userId>`, home server's personal space, no Room table; kept in `pt_state`, applied to DataStore after a sync,
+  pushed only after the home's first sync, so an account's settings win over a new phone's). Every other setting stays
+  on the phone. Sign-out keeps local data but forgets the server state (meta, pending entries). A new synced
+  table needs a trigger entry in `SYNC_TABLES` (and its migration calls `createSyncTriggers`), a `SyncCodec` table, and
+  an `entity(...)` on the server.
+- **Sharing and feeds (sync flavour; `docs/synckit-app.md`).** Households are shared spaces holding the whole catalogue;
+  new data stays personal until moved ("Move all my data here", "Share list"). The server moves children with their
+  parent and pulls a shared record's references out of the pusher's own personal space (`server/.../Sharing.kt`); the
+  phone mirrors that closure (`sync/Sharing.kt`). Feeds: `feed_rule` records (personal space) make the server copy
+  matching prices, products, stores and barcodes into the feed space (`server/.../Feeds.kt`, ids `fc_<hash>_<id>`) while
+  it is published; synckit's `onSpaceUpdate` hook drops or rebuilds the copies when its visibility changes (rules are
+  kept), and `onSpaceDelete` switches its rules off. **An account can own several feeds** (synckit allows any number of
+  shared spaces; each feed has its own rules and copies). The phone remembers the feeds it made in `pt_state`
+  `own_feed_spaces` (`Feeds.ownIds`: that list, rule feed ids and the old single `my_feed_space`), because a new feed has
+  no rule and is unpublished, and would otherwise look like a household. `SyncController`: `myFeeds`, `createFeed`,
+  `renameFeed`, `publish(feedId, ...)`, `setRule(feedId, ...)` / `setRules` (bulk product rules). The server rejects a rule whose
+  `feedSpaceId` changes. `FeedMembership` (`core/domain`, pure) works out on the phone which products are in which feed
+  (an `all` rule, a store rule for a store that prices it, or a product rule; marks and the filter count published feeds only, a feed's own screen lists its rule products even while off); it reaches the main code through
+  `SyncGate.feedSetup` (empty offline) for the feed mark, the Feed filter and the bulk "Feeds" action on Products and the
+  "Feeds…" entry on product detail. Screens: `FeedsScreens.kt` (list, one feed with its products).
+  Records of feed spaces (followed, or this account's own feed) never enter the app's tables: `TableAdapter` routes them
+  to `pt_feed_record` by the `pt_space` cache (synckit does not say a space's kind; follow marks the space first).
+  `SyncRemoteCatalog` turns them into `RemoteState`; `PriceBook` merges the included ones (`RemoteMatcher`: shared
+  barcode, or `product_link`) into `recordsByProduct` / `currentByProduct` at store ids `r:<id>`, so list totals and
+  plans count them, while `records`, `stores` and `staleEntries` stay the user's own. Remote records (`r:` ids) are
+  read-only everywhere; show store names with `Snapshot.storeName(id)`, never `storeById[id]?.name`, where a price's
+  store may be remote. Products has a "Mine | Feeds" switch while signed in (`FeedProducts.kt`: browse feed products,
+  `FeedImport.addFromFeed` = a copy without barcodes the user already has, plus an included link; or link). `SyncGate`
+  also has `syncing` / `requestSync()` (pull to refresh on Products and Lists; the sync flavour also syncs when the app
+  comes to the foreground).
+- **Server** never trusts the client: `Validation.kt` checks size, time, price, purchase and line values; synckit handles
+  auth, tokens, invites, roles and space access. Do not log request bodies. Server code never copies synckit code and never
+  edits `../synckit`: report what synckit lacks. `price_index` is only an index (rebuildable); data stays in synckit's `records`.
 - **Receipt parsers** (`ParserConfig`, `ParserTemplate`, `ParserMatcher` in `core/domain/.../receipt/ParserConfig.kt`; table
   `receipt_parser`, sync table `parser`, backup v4 `parsers`, `Store.parserId`). `ReceiptParser.parse(lines, today, config)`:
   the default config is the generic parser, so every existing fixture still defines generic behaviour. A config adds item
@@ -141,7 +219,8 @@ shared/protocol/  the sync wire types (kotlinx.serialization), a Gradle module i
   with several tags is listed under **each** tag, so lazy-list keys must include the group (`"$group/$id"`). The list
   screen's search and filters (`ListFilters`: query, category, tag, status) are display only and applied after entries are
   paired with their `ListLine`s (`visiblePairs`, because `result.lines` covers only active entries); totals, the two-store
-  plan and Start shopping always use the whole list. Shopping mode follows the grouping mode (STORE counts as none there) but has no filters; in tag mode it lists a product once, under its first tag (`groupedBy(..., eachTag = false)`), so its rows match the "n of m" counter.
+  plan and Start shopping always use the whole list. Shopping mode follows the grouping mode (STORE counts as none there) but has only a search box (`filterShoppingEntries`, display only: the counter, totals and Finish use the whole list), no filters; in tag mode it lists a product once, under its first tag (`groupedBy(..., eachTag = false)`), so its rows match the "n of m" counter. Its rows are two-line or one-line (`Settings.shoppingRowStyle`, a
+  button in shopping mode and Settings); a ticked row is one dimmed line either way.
 - **After a trip** (`AfterTrip` KEEP "Recurrent" / SKIP / DELETE; `shopping_list.afterTripOverride`, null by default). The
   mode of a trip is the `FinishTripDialog` choice (that trip only), else the list's own (`ListInfo.afterTripOverride`),
   else `Settings.defaultAfterTrip`; read it through `ListInfo.afterTrip(default)`. The old column `afterTrip` is never
@@ -154,11 +233,14 @@ shared/protocol/  the sync wire types (kotlinx.serialization), a Gradle module i
 - **Search, filters and sorting.** Every search box matches through `TextSearch` (`core/domain`: ignores case and
   accents, every word must match; products by name, brand or barcode) and every alphabetical order is `nameOrder(locale)`
   (screens use `rememberNameOrder()`; ViewModels get the locale through `setLocale`). Pure filtering and sorting is in
-  `SearchFilters.kt` (lists, products, stores, store detail, purchases). The chosen sort of each screen is saved
+  `SearchFilters.kt` (lists, products, stores, store detail, purchases, a purchase's lines: `filterPurchaseLines`, whose
+  `PurchaseLineRow.index` is the line's place in the purchase, which quantity edits use). The chosen sort of each screen is saved
   (`Settings.sorts`, `SortKey`; new products default to name); queries and filters are not saved. Filter menus offer
   only values present in the data, tick the current option (`FilterMenu(current = ...)`), and screens with filters show
   `ClearFiltersChip`, which keeps the sort. A bulk action reaches only visible rows (`selected` is intersected with
-  them). Product pickers are in `ProductPickers.kt`.
+  them). Product pickers are in `ProductPickers.kt`. A search box inside a scrolling list (list detail, store detail, purchase detail)
+  passes `listState` to `ListSearchField` and sits in `item(key = SEARCH_ITEM_KEY)`, so it scrolls to the top on focus; the
+  `LazyColumn` uses `consumeWindowInsets(pad).imePadding()` to end above the keyboard.
 - **Bulk actions** use long-press selection (`combinedClickable`, `SelectionBar` in `ui/Filters.kt`, selection state in the
   ViewModels, back press leaves selection). Lists: `ListRepository.setDisabled(ids, ...)` and `removeItems(ids)` (one
   `UPDATE ... IN (:ids)`, chunked by `BULK_CHUNK` = 500; skipping also unticks, and the ViewModel removes the shopping line
@@ -221,7 +303,7 @@ shared/protocol/  the sync wire types (kotlinx.serialization), a Gradle module i
   triggers a duplicate warning. Deleting a purchase keeps the price records made from it. Items ticked before Phase 4 have
   no purchase (no backfill).
 - **Receipt photos** are optional (setting "Keep receipt photos", off by default): `filesDir/receipts/<purchaseId>.jpg`,
-  1600 px, only for images (never PDFs). They never sync. A backup includes them unless the user unticks
+  1600 px, only for images (never PDFs). They sync only in the sync flavour with the receipt photos switch on (see Sync). A backup includes them unless the user unticks
   that at export. Import adds one only where the phone has none (a merge also needs the local purchase's `updatedAt` to
   equal the file's, so a removed photo stays removed) and sets only `photoUpdatedAt` (`setPhotoStamp`), because a new
   `updatedAt` could beat a newer synced edit. Replace erases the phone's receipt photos first. Backup v3 adds purchases, lines and
@@ -259,8 +341,8 @@ shared/protocol/  the sync wire types (kotlinx.serialization), a Gradle module i
 - Robolectric 4.17 cannot run SDK 37 on Java 17: tests are pinned with `sdk=35` in each module's
   `src/test/resources/robolectric.properties`. The root `build.gradle.kts` points test JVMs at `$HOME` (`/gradle`).
 - After bumping the database version, build once so KSP writes the new schema JSON, then run tests. Each migration has a test in `ParserDataTest` (`migration1To2`, `2To3`, `3To4`, `4To5`, `5To6`, `6To7`, and
-  `fullMigrationChainFromV1...`, which also checks the outbox triggers survive); `MigrationTestHelper` reads `android/core/data/schemas/`
-  (committed: 1.json to 7.json). Add a test with every new migration.
+  `7To8`, `fullMigrationChainFromV1...`, which also checks the outbox triggers survive); `MigrationTestHelper` reads `android/core/data/schemas/`
+  (committed: 1.json to 8.json). Add a test with every new migration.
 - An in-memory test database has no sync_state row or outbox triggers unless the builder adds `.addCallback(AppDatabase.CALLBACK)`
   (see `BulkEditTest`); add it when a test checks what is queued for sync.
 - `Phase3DataTest` uses `@GraphicsMode(NATIVE)` so `BitmapFactory` really decodes or rejects bytes; Robolectric's

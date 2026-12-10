@@ -154,6 +154,21 @@ class ParserDataTest {
         migrated.close()
     }
 
+    @Test fun migration7To8AddsProductLinksWithTheirSyncTriggers() {
+        helper.createDatabase("mig8.db", 7).apply {
+            execSQL("INSERT INTO product (id,name,favourite,createdAt,updatedAt) VALUES ('p','Milk',0,1,1)")
+            execSQL("INSERT OR REPLACE INTO sync_state (id, enabled, applying, cursor) VALUES (1, 1, 0, 0)")
+            close()
+        }
+        val migrated = helper.runMigrationsAndValidate("mig8.db", 8, true, AppDatabase.MIGRATION_7_8)
+        migrated.execSQL("INSERT INTO product_link (id,localProductId,sourceUser,remoteProductId,createdAt,updatedAt) VALUES ('k','p','alice','fc_1_x',1,1)")
+        migrated.query("SELECT included FROM product_link WHERE id = 'k'").use { c -> assertTrue(c.moveToFirst()); assertEquals(1, c.getInt(0)) }
+        migrated.query("SELECT tbl, rowId FROM sync_outbox").use { c ->
+            assertTrue(c.moveToFirst()); assertEquals("product_link", c.getString(0)); assertEquals("k", c.getString(1))
+        }
+        migrated.close()
+    }
+
     @Test fun fullMigrationChainFromV1KeepsDataAndQueuesLaterEditsForSync() {
         helper.createDatabase("chain.db", 1).apply {
             execSQL("INSERT INTO product (id,name,favourite,createdAt,updatedAt) VALUES ('p','Milk',0,1,1)")
@@ -161,7 +176,7 @@ class ParserDataTest {
             execSQL("INSERT OR REPLACE INTO sync_state (id, enabled, applying, cursor) VALUES (1, 1, 0, 0)")
             close()
         }
-        val migrated = helper.runMigrationsAndValidate("chain.db", 7, true, *AppDatabase.MIGRATIONS)
+        val migrated = helper.runMigrationsAndValidate("chain.db", 8, true, *AppDatabase.MIGRATIONS)
         migrated.query("SELECT name, mergedInto FROM product WHERE id = 'p'").use { c ->
             assertTrue(c.moveToFirst()); assertEquals("Milk", c.getString(0)); assertTrue(c.isNull(1))
         }
@@ -303,33 +318,31 @@ class ParserDataTest {
 
     @Test fun parsersAndAssignmentsSyncBetweenDevices() = runBlocking {
         val a = device()
+        a.sync.enable()
         val parser = a.parsers.save(ParserTemplate("", "Layout", layout))
         val store = a.catalog.saveStore(Store("", "Shop"))
         a.parsers.assign(store, parser)
-        a.sync.enable()
-        val sent = mutableListOf<app.example.pricetracker.protocol.SyncChange>()
-        while (true) { val batch = a.sync.nextBatch(500, "u", "d") ?: break; sent += batch.changes; a.sync.ack(batch.maxSeq) }
-        assertEquals(setOf("parser", "store"), sent.map { it.table }.toSet())
+        val sent = SyncRelay.drain(a.db, a.sync)
+        assertEquals(setOf("parser", "store"), sent.map { it.type }.toSet())
 
         val b = device()
-        val applied = b.sync.apply(sent)
-        assertEquals(2, applied.applied)
+        b.sync.enable()
+        assertEquals(sent.size, SyncRelay.apply(b.db, b.time, sent))
         assertEquals("Layout", b.parsers.get(parser)!!.name)
         assertEquals(layout.sanitized(), b.parsers.get(parser)!!.config)
         assertEquals(parser, b.catalog.observeStores().first().single().parserId)
-        assertFalse(b.sync.isEnabled())
         assertEquals(0, b.sync.pendingCount()) // pulled rows are not pushed back
     }
 
     @Test fun aPulledParserWithAnOversizedConfigIsRejected() = runBlocking {
         val a = device()
         a.parsers.save(ParserTemplate("", "Layout", layout))
-        val change = a.db.parsers().all().single().let { row ->
-            val big = row.copy(config = "x".repeat(ParserConfigCodec.MAX_JSON_CHARS + 1))
-            app.example.pricetracker.data.sync.SyncRows.parser(big)
+        val row = a.db.parsers().all().single().let { r ->
+            val big = r.copy(config = "x".repeat(ParserConfigCodec.MAX_JSON_CHARS + 1))
+            SyncedRow("parser", big.id, app.example.pricetracker.data.sync.SyncCodec.parser.encode(big))
         }
         val b = device()
-        assertEquals(0, b.sync.apply(listOf(change)).applied)
+        assertEquals(0, SyncRelay.apply(b.db, b.time, listOf(row)))
         assertTrue(b.db.parsers().all().isEmpty())
     }
 }

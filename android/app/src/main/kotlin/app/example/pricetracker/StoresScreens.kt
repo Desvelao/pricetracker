@@ -1,5 +1,10 @@
 package app.example.pricetracker
 
+import app.example.pricetracker.ui.shareText
+import app.example.pricetracker.ui.SEARCH_ITEM_KEY
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import app.example.pricetracker.ui.rememberNameOrder
 import app.example.pricetracker.ui.groupedBy
 import app.example.pricetracker.ui.GroupMenu
@@ -128,7 +133,10 @@ fun StoresScreen(onOpenStore: (String) -> Unit, onAddStore: () -> Unit, vm: Stor
     LaunchedEffect(locale) { vm.setLocale(locale) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Text(stringResource(R.string.tab_stores), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(16.dp))
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.tab_stores), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                SyncStatusAction()
+            }
             if (st.total == 0) Text(stringResource(R.string.stores_empty), Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else {
                 ListSearchField(f.query, vm::setQuery, stringResource(R.string.search_stores), Modifier.padding(horizontal = 16.dp))
@@ -232,9 +240,21 @@ fun StoreDetailScreen(
     LaunchedEffect(locale) { vm.setLocale(locale) }
     LaunchedEffect(confirm) { if (confirm) affected = vm.affected() }
     val order = rememberNameOrder()
+    val listState = rememberLazyListState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val share = app.example.pricetracker.ui.rememberShareTexts(s?.settings?.currency ?: "EUR")
     Scaffold(
         topBar = {
             BackTopBar(store?.name ?: "", onBack) {
+                val st = state
+                if (st != null && store != null) app.example.pricetracker.ui.ShareTextButton {
+                    // What is on screen: the search and filters apply, as for a bulk action.
+                    val rows = st.shown.map { app.example.pricetracker.domain.ShareText.StoreRow(it.product.name, share.row(st.snapshot, it.product, it.current)) }
+                    context.shareText(
+                        store.name,
+                        app.example.pricetracker.domain.ShareText.store(store.name, listOfNotNull(store.category, store.notes), rows, share.labels, share.money, share.date),
+                    )
+                }
                 IconButton(onClick = { onEdit(vm.storeId) }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_store)) }
                 IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete_store)) }
             }
@@ -253,7 +273,11 @@ fun StoreDetailScreen(
         val groups = groupedBy(
             mode, st.shown, category = { it.product.category }, tags = { it.product.tags }, order = order, onlyTag = f.tag,
         )
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Edge-to-edge: the list stops above the keyboard itself.
+        LazyColumn(
+            Modifier.padding(pad).consumeWindowInsets(pad).imePadding(), state = listState,
+            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             store.notes?.let { item { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             item {
                 val count = aliases.orEmpty().count { it.storeId == store.id && it.productId in s.productById }
@@ -263,9 +287,9 @@ fun StoreDetailScreen(
             }
             if (st.total == 0) item { Text(stringResource(R.string.store_no_products), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else {
-                item {
+                item(key = SEARCH_ITEM_KEY) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ListSearchField(f.query, vm::setQuery, stringResource(R.string.search_store_products))
+                        ListSearchField(f.query, vm::setQuery, stringResource(R.string.search_store_products), listState = listState)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = f.cheapestOnly, onClick = { vm.setCheapestOnly(!f.cheapestOnly) }, label = { Text(stringResource(R.string.cheapest_here)) })
                             FilterChip(
@@ -310,7 +334,7 @@ fun StoreDetailScreen(
                             Text(product.name, style = MaterialTheme.typography.titleMedium)
                             Text(
                                 if (cheapestHere) stringResource(R.string.cheapest_here)
-                                else stringResource(R.string.beaten_by, s.storeById[best?.storeId]?.name ?: "", money(best?.cents ?: 0)),
+                                else stringResource(R.string.beaten_by, s.storeName(best?.storeId), money(best?.cents ?: 0)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (cheapestHere) colors.cheapest else MaterialTheme.colorScheme.onSurfaceVariant,
                             )

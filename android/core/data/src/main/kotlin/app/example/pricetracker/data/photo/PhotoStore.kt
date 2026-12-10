@@ -7,7 +7,6 @@ import android.net.Uri
 import android.util.Base64
 import app.example.pricetracker.data.db.ProductDao
 import app.example.pricetracker.data.repo.TimeSource
-import app.example.pricetracker.protocol.Protocol
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -114,7 +113,7 @@ class PhotoStore @Inject constructor(
         const val MAX_SIDE = 480
         const val QUALITY = 70
         /** Upper bound for one photo coming from a backup file. */
-        const val MAX_BYTES = Protocol.MAX_PHOTO_BYTES
+        const val MAX_BYTES = 300 * 1024
         private val SAFE_ID = ImageFiles.SAFE_ID
     }
 }

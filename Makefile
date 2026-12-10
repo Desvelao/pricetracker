@@ -12,18 +12,26 @@ RUN    ?= docker compose run --rm dev
 ANDROID = $(if $(strip $(RUN)),$(RUN),cd android &&)
 GRADLE  = $(ANDROID) ./gradlew
 SERVER  = docker compose run --rm server-dev
+# Gradle for the server build. synckit skips its Android module only with -P (not from gradle.properties or the env).
+SERVER_GRADLE = $(SERVER) ./gradlew --console=plain -Psynckit.android=false
+SYNCKIT_DIR_HOST ?= ../synckit
+export SYNCKIT_DIR_HOST
+PORT    ?= 8080
+# A `run` container outlives a closed terminal; one left behind would hold the port, so server-dev replaces it.
+STOP_SERVER_RUN = docker ps -q --filter label=com.docker.compose.service=server-run | xargs -r docker stop >/dev/null
 # testDebugUnitTest alone skips the app module (it has flavours), so each flavour is named.
 TESTS   = :core:domain:test testDebugUnitTest testOfflineDebugUnitTest testSyncDebugUnitTest
 
 .DEFAULT_GOAL := help
 .PHONY: help image check test lint dev dev-offline dev-sync debug build install install-dev install-dev-sync release \
-        release-check check-manifests adb-devices adb-connect clean shell server-test stack-test server-up server-down
+        release-check check-manifests adb-devices adb-connect clean shell server-test stack-test server-dev image-server \
+        server-up server-down conformance
 
 help: ## List the available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-17s %s\n", $$1, $$2}'
 
 image: ## Build the Docker dev image (once, and after Dockerfile changes)
-	docker compose build
+	docker compose build dev
 
 check: ## Standard check: unit tests (both flavours) and lint
 	$(GRADLE) $(TESTS) lint
@@ -34,7 +42,7 @@ test: ## Unit tests only
 lint: ## Android lint only
 	$(GRADLE) lint
 
-# Dev builds: applicationId <APP_ID>.dev and the name "<APP_NAME> Dev", so they sit next to the real app with separate data.
+# Dev builds: applicationId <APP_ID>.dev.<flavour> and the name "<APP_NAME> Dev <Flavour>", so offline dev, sync dev and the real app all sit side by side with separate data.
 # APKs are copied to $(DIST)/<app-name>-dev-<flavour>-<version>-<YYYYMMDDHHmm>.apk. Debug builds only; release is never renamed.
 ifndef STAMP
 STAMP := $(shell date +%Y%m%d%H%M)
@@ -103,15 +111,31 @@ clean: ## Remove build outputs (and the APKs in dist/)
 shell: ## Open a shell in the dev container
 	$(ANDROID) bash
 
-server-test: ## Sync server unit tests (H2 in PostgreSQL mode)
-	$(SERVER) ./gradlew test
+# Sync server: an app server on synckit-server, from ../synckit (or SYNCKIT_DIR_HOST).
+server-test: ## Sync server tests on the throwaway test-db PostgreSQL
+	docker compose up -d --wait test-db
+	$(SERVER) env TEST_JDBC_URL=jdbc:postgresql://test-db:5432/pricetracker_test TEST_JDBC_USER=pricetracker \
+	  TEST_JDBC_PASSWORD=test ./gradlew --console=plain -Psynckit.android=false cleanTest test
 
-stack-test: ## The same tests against the compose PostgreSQL
+stack-test: server-test ## Alias of server-test (the tests always use PostgreSQL now)
+
+server-dev: ## Build the server and run it from source on :8080 (PORT=...) with PostgreSQL, open sign-up (Ctrl-C to stop)
+	@$(STOP_SERVER_RUN)
+	$(SERVER_GRADLE) installDist
 	docker compose up -d --wait db
-	$(SERVER) env TEST_JDBC_URL=jdbc:postgresql://db:5432/pricetracker TEST_JDBC_USER=pricetracker TEST_JDBC_PASSWORD=$${POSTGRES_PASSWORD:-change-me} ./gradlew cleanTest test
+	docker compose run --rm --service-ports server-run
 
-server-up: ## Build and start the sync server and its database (see server/README.md)
-	docker compose up -d --build server
+image-server: ## Build synckit-base (in ../synckit), then the server image
+	$(MAKE) -C $(SYNCKIT_DIR_HOST) docker-base
+	docker compose build server
+
+server-up: image-server ## Build and start the sync server image and its database (needs JWT_SECRET, see server/README.md)
+	docker compose up -d --wait server
 
 server-down: ## Stop them
+	@$(STOP_SERVER_RUN)
 	docker compose down
+
+conformance: ## synckit's conformance suite against the server of `make server-dev` (run that first)
+	cd $(SYNCKIT_DIR_HOST) && docker compose run --rm -e CONFORMANCE_URL=http://localhost:$(PORT) \
+	  -e CONFORMANCE_TYPE=list dev ./gradlew --console=plain -Psynckit.android=false :synckit-conformance:conformanceTest

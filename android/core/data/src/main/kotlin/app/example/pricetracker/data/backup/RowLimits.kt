@@ -1,11 +1,9 @@
 package app.example.pricetracker.data.backup
 
-import app.example.pricetracker.protocol.Protocol
-
 /**
  * Bounds for numbers in rows that come from outside (backup files, sync). A date outside the range makes
  * `LocalDate.ofEpochDay` throw while reading rows back, and a huge amount overflows totals, so such rows are dropped
- * on the way in. Backup `clean()` and `SyncRepository.apply` share these.
+ * on the way in. Backup `clean()` and sync (`SyncCodec`) share these.
  */
 object RowLimits {
     const val MIN_DAY = -1_000_000L
@@ -15,14 +13,17 @@ object RowLimits {
     const val MAX_QUANTITY = 1_000_000.0
     /** How far ahead of this phone's clock a row's time may be (the same 24 h the server allows). */
     const val TIME_TOLERANCE_MILLIS = 24 * 3600_000L
+    /** Ids the sync server accepts, and the only ones safe as file names (photos). */
+    val ID_REGEX = Regex("[A-Za-z0-9_-]{1,64}")
+
     /** Rows per table accepted from one backup file. */
     const val MAX_ROWS = 200_000
 
     /** A safe id (the server's rule) and plausible times, all in epoch millis up to [maxTime]. */
     fun row(id: String, created: Long, updated: Long, deleted: Long?, maxTime: Long) =
-        Protocol.ID_REGEX.matches(id) && updated in 1..maxTime && created in 0..maxTime && (deleted?.let { it in 0..maxTime } ?: true)
+        ID_REGEX.matches(id) && updated in 1..maxTime && created in 0..maxTime && (deleted?.let { it in 0..maxTime } ?: true)
 
-    fun safeId(id: String) = Protocol.ID_REGEX.matches(id)
+    fun safeId(id: String) = ID_REGEX.matches(id)
 
     fun day(d: Long) = d in MIN_DAY..MAX_DAY
     fun cents(c: Long) = c in 0..MAX_CENTS
@@ -38,7 +39,7 @@ object RowLimits {
 }
 
 /**
- * The merge rule shared by backup merge, sync apply and the server: the later `updatedAt` wins, and with equal
+ * The merge rule of backup merge (sync merges per field on the server instead): the later `updatedAt` wins, and with equal
  * timestamps a delete beats a live row. [localUpdated] is null when the row does not exist locally.
  */
 fun mergeWins(newUpdated: Long, newDeleted: Boolean, localUpdated: Long?, localDeleted: Boolean): Boolean =

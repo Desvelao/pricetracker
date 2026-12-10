@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="72" height="72">
+  <!-- The app's launcher icon (android/app/src/main/res/drawable/ic_launcher_foreground.xml on #0F766E). -->
+  <defs>
+    <clipPath id="badge-gap">
+      <path d="M0,0 H108 V108 H0 Z M56,70 A14,14 0 1,0 84,70 A14,14 0 1,0 56,70 Z"/>
+    </clipPath>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#0F766E"/>
+  <g clip-path="url(#badge-gap)">
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M30,36 L52,36 L74,58 L58,74 L36,52 L30,46 Z M41,45 A4,4 0 1,0 41.01,45 Z"/>
+  </g>
+  <path fill="#F59E0B" fill-rule="evenodd" d="M58.5,70 A11.5,11.5 0 1,0 81.5,70 A11.5,11.5 0 1,0 58.5,70 Z M68.4,63.5 H71.6 V71.1 L73.9,68.8 L76.2,71.1 L70,77.3 L63.8,71.1 L66.1,68.8 L68.4,71.1 Z"/>
+</svg>

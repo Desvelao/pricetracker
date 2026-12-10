@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.example.pricetracker.R
 import java.text.DecimalFormat
@@ -114,15 +115,16 @@ fun QuantityDialog(
 @Composable
 fun QuantityStepper(
     productName: String, quantity: String, canDecrease: Boolean, onDecrease: () -> Unit, onIncrease: () -> Unit, onType: () -> Unit,
+    buttonSize: Dp = 44.dp,
 ) {
     val lessLabel = stringResource(R.string.decrease_quantity_of, productName)
     val moreLabel = stringResource(R.string.increase_quantity_of, productName)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onDecrease, enabled = canDecrease, modifier = Modifier.size(44.dp).semantics { contentDescription = lessLabel }) {
+        IconButton(onClick = onDecrease, enabled = canDecrease, modifier = Modifier.size(buttonSize).semantics { contentDescription = lessLabel }) {
             Text("−", style = MaterialTheme.typography.titleLarge)
         }
         QuantityValue(productName, quantity, onType)
-        IconButton(onClick = onIncrease, modifier = Modifier.size(44.dp).semantics { contentDescription = moreLabel }) {
+        IconButton(onClick = onIncrease, modifier = Modifier.size(buttonSize).semantics { contentDescription = moreLabel }) {
             Text("+", style = MaterialTheme.typography.titleLarge)
         }
     }

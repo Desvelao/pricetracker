@@ -19,6 +19,7 @@ object TextImportParser {
     private val TRAILING_QTY = Regex("""^(.*\S)\s+[xX×]\s*(\d{1,2})$""")
     private val PAREN_QTY = Regex("""^(.*\S)\s*\((\d{1,2})\)$""")
     private const val CHECKED_MARKS = "☑✓✔✅■"
+    private val INFO = Regex("""(?:^|\s)—(?:\s|$)""")
 
     fun parse(text: String): List<ImportLine> =
         text.lineSequence().take(MAX_LINES * 2).mapNotNull(::parseLine).take(MAX_LINES).toList()
@@ -34,6 +35,9 @@ object TextImportParser {
         } else {
             BULLET.find(rest)?.let { rest = rest.substring(it.range.last + 1) }
         }
+        // An em dash between spaces (or at the start) begins information, as in the app's own shared lists
+        // ("- [ ] Apples — 1,5 kg — 3,00 €", "— Best split: 6,00 €"): only the text before it is the item.
+        INFO.find(rest)?.let { rest = rest.substring(0, it.range.first) }
         rest = rest.trim()
         var quantity = 1
         LEADING_QTY.find(rest)?.let { quantity = it.groupValues[1].toInt(); rest = it.groupValues[2] }

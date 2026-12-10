@@ -30,3 +30,12 @@ val CameraIcon: ImageVector by lazy { strokeIcon("Camera", "M4 8h3l2-3h6l2 3h3v1
 val ImageIcon: ImageVector by lazy { strokeIcon("Image", "M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M8 8.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0", 1.8f) }
 
 val PdfIcon: ImageVector by lazy { strokeIcon("Pdf", "M6 3h8l4 4v14H6zM14 3v4h4M9 14h6M9 17h4", 1.8f) }
+
+/** A cloud crossed out: the sync server cannot be reached (calmer than a warning sign). */
+val CloudOffIcon: ImageVector by lazy { strokeIcon("CloudOff", "M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.2 9.6A4.2 4.2 0 0 0 7 18zM4 4l16 16", 1.8f) }
+
+/** A cloud with a tick: the sync server is reachable and everything is synced. */
+val CloudDoneIcon: ImageVector by lazy { strokeIcon("CloudDone", "M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.2 9.6A4.2 4.2 0 0 0 7 18zM9.5 13.5l2 2 3.5-3.5", 1.8f) }
+
+/** A broadcast mark (a dot with two waves): the product is shared in one of the user's price feeds. */
+val FeedIcon: ImageVector by lazy { strokeIcon("Feed", "M5 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M5 12a7 7 0 0 1 7 7M5 5a14 14 0 0 1 14 14", 2f) }

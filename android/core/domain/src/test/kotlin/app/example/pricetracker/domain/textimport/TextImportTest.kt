@@ -22,6 +22,13 @@ class TextImportTest {
         )
     }
 
+    @Test fun ignoresInformationAfterAnEmDash() {
+        assertEquals(
+            listOf("Milk" to 2, "Apples" to 1, "Semi-skimmed—milk" to 1),
+            names("— Weekly\n- [ ] 2 x Milk — 2,10 € · Lidl\n- [ ] Apples — 1,5 kg — ≈ 3,00 €\n\n— Best split: 6,00 €\nSemi-skimmed—milk"),
+        )
+    }
+
     @Test fun dropsBlankAndMarkOnlyLinesAndCapsInput() {
         assertTrue(names("\n  \n☐\n- \n!!!").isEmpty())
         assertEquals(TextImportParser.MAX_LINES, TextImportParser.parse((1..2000).joinToString("\n") { "item $it" }).size)

@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
+import app.example.pricetracker.ui.shareText
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -79,6 +81,7 @@ import app.example.pricetracker.data.repo.ProductMerger
 import app.example.pricetracker.domain.CurrentPrice
 import app.example.pricetracker.domain.PriceRecord
 import app.example.pricetracker.domain.PriceResolver
+import app.example.pricetracker.domain.RemoteMatcher
 import app.example.pricetracker.ui.BackTopBar
 import app.example.pricetracker.ui.LocalPriceColors
 import app.example.pricetracker.ui.HistoryStore
@@ -108,8 +111,20 @@ class ProductDetailViewModel @Inject constructor(
     private val merger: ProductMerger,
     private val bulk: PriceBulkEditor,
     private val settings: SettingsRepository,
+    private val links: app.example.pricetracker.data.repo.ProductLinkRepository,
+    private val gate: SyncGate,
 ) : ViewModel() {
     val productId: String = checkNotNull(handle["id"])
+
+    /** This account's feeds and rules (sync build; empty offline): which feeds share this product. */
+    val feedSetup = gate.feedSetup.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), app.example.pricetracker.domain.FeedSetup.EMPTY)
+    fun setInFeed(feedId: String, on: Boolean) { viewModelScope.launch { gate.setProductsInFeed(feedId, listOf(productId), on) } }
+
+    /** Whether a followed feed's product counts for this one (creates or updates the link). */
+    fun setFeedIncluded(remoteProductId: String, author: String, included: Boolean) {
+        viewModelScope.launch { links.set(productId, remoteProductId, author, included) }
+    }
+    fun unlinkFeed(linkId: String) { viewModelScope.launch { links.unlink(linkId) } }
     val snapshot = book.snapshot.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setStoreSort(sort: ProductStoreSort) { viewModelScope.launch { settings.setSort(SortKey.PRODUCT_STORES, sort) } }
@@ -162,17 +177,27 @@ fun ProductDetailScreen(
     LaunchedEffect(confirmDelete) { if (confirmDelete) affected = vm.affectedRecords() }
     val picking by vm.selection.keys.collectAsStateWithLifecycle()
     val selecting = picking != null && product != null
-    val recordIds = s?.recordsByProduct?.get(vm.productId).orEmpty().map { it.id }
+    // Only this user's own records can be selected: feed prices are read-only.
+    val recordIds = s?.recordsByProduct?.get(vm.productId).orEmpty().map { it.id }.filterNot(RemoteMatcher::isRemoteRecord)
     // A record deleted meanwhile (by sync) is no longer selected.
     val selected = picking.orEmpty().intersect(recordIds.toSet())
     var bulkDialog by remember { mutableStateOf<String?>(null) }
+    var feedDialog by remember { mutableStateOf(false) }
+    var feedsDialog by remember { mutableStateOf(false) }
+    val feedSetup by vm.feedSetup.collectAsStateWithLifecycle()
     BackHandler(enabled = selecting) { vm.selection.stop() }
     val favouriteLabel = stringResource(R.string.add_to_favourites)
     val unfavouriteLabel = stringResource(R.string.remove_from_favourites)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val share = app.example.pricetracker.ui.rememberShareTexts(s?.settings?.currency ?: "EUR")
 
     Scaffold(topBar = {
         if (selecting) SelectionBar(count = selected.size, onClose = vm.selection::stop, onSelectAll = { vm.selection.selectAll(recordIds) }) {
             val some = selected.isNotEmpty()
+            if (s != null && product != null) app.example.pricetracker.ui.ShareTextButton {
+                val picked = s.recordsByProduct[product.id].orEmpty().filter { it.id in selected }
+                if (picked.isNotEmpty()) context.shareText(product.name, share.records(s, product, picked))
+            }
             OutlinedButton(onClick = { bulkDialog = "offer" }, enabled = some, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.bulk_offer_button), maxLines = 1) }
             OutlinedButton(onClick = { bulkDialog = "store" }, enabled = some, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.store), maxLines = 1) }
             OutlinedButton(onClick = { bulkDialog = "date" }, enabled = some, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.date), maxLines = 1) }
@@ -196,6 +221,21 @@ fun ProductDetailScreen(
             androidx.compose.foundation.layout.Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_actions)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    // Followed feeds (sync flavour): which of their products count for this one.
+                    if (s != null && (s.remote.products.isNotEmpty() || s.remoteMatches.containsKey(vm.productId))) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.feed_prices)) },
+                        onClick = { menu = false; feedDialog = true },
+                    )
+                    // Own feeds (sync flavour): share this product in them.
+                    if (feedSetup.feeds.isNotEmpty()) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.product_feeds_title)) },
+                        onClick = { menu = false; feedsDialog = true },
+                    )
+                    if (s != null && product != null) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.share_as_text)) },
+                        leadingIcon = { Icon(Icons.Filled.Share, null) },
+                        onClick = { menu = false; context.shareText(product.name, share.product(s, product)) },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.delete_product), color = MaterialTheme.colorScheme.error) },
                         leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
@@ -226,7 +266,7 @@ fun ProductDetailScreen(
                         val unit = PriceResolver.unitPriceCents(head.cents, product.packSize, product.packUnit)
                         Text(
                             listOfNotNull(
-                                s.storeById[head.storeId]?.name, ageText(head.recordedOn, s.today),
+                                s.storeName(head.storeId), ageText(head.recordedOn, s.today),
                                 unit?.let { stringResource(R.string.unit_price, money(it.cents), it.perUnit) },
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium,
@@ -258,7 +298,7 @@ fun ProductDetailScreen(
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(s.storeById[c.storeId]?.name ?: "", style = MaterialTheme.typography.titleMedium)
+                                Text(s.storeName(c.storeId), style = MaterialTheme.typography.titleMedium)
                                 Text(
                                     listOfNotNull(
                                         ageText(c.recordedOn, s.today),
@@ -290,7 +330,7 @@ fun ProductDetailScreen(
 
             // A line needs two dates for the same store; with fewer the chart would only show loose dots.
             if (records.groupBy { it.storeId }.any { (_, l) -> l.map { it.recordedOn }.distinct().size >= 2 }) {
-                val stores = records.map { it.storeId }.distinct().mapNotNull { id -> s.storeById[id]?.let { HistoryStore(id, it.name) } }.sortedWith { a, b -> order.compare(a.name, b.name) }
+                val stores = records.map { it.storeId }.distinct().map { id -> HistoryStore(id, s.storeName(id)) }.sortedWith { a, b -> order.compare(a.name, b.name) }
                 Text(stringResource(R.string.history), style = MaterialTheme.typography.titleMedium)
                 PriceHistoryChart(records, stores, null, money, locale)
                 PriceStatsCard(records, null, money, locale, compact = true)
@@ -303,20 +343,22 @@ fun ProductDetailScreen(
                     records.forEachIndexed { i, r ->
                         if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                         val picked = r.id in selected
+                        val remote = RemoteMatcher.isRemoteRecord(r.id)
+                        val selectLabel = stringResource(R.string.select_item)
                         Row(
                             Modifier.fillMaxWidth()
                                 .background(if (picked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                                .combinedClickable(
+                                .then(if (remote) Modifier else Modifier.combinedClickable(
                                     onClick = { if (selecting) vm.selection.toggle(r.id) },
                                     onLongClick = { if (selecting) vm.selection.toggle(r.id) else vm.selection.start(r.id) },
-                                    onLongClickLabel = stringResource(R.string.select_item),
-                                )
+                                    onLongClickLabel = selectLabel,
+                                ))
                                 .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (selecting) Checkbox(checked = picked, onCheckedChange = { vm.selection.toggle(r.id) }, modifier = Modifier.padding(end = 8.dp))
+                            if (selecting && !remote) Checkbox(checked = picked, onCheckedChange = { vm.selection.toggle(r.id) }, modifier = Modifier.padding(end = 8.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("${dateFmt.format(r.recordedOn)} · ${s.storeById[r.storeId]?.name ?: ""}")
+                                Text("${dateFmt.format(r.recordedOn)} · ${s.storeName(r.storeId)}")
                                 if (r.isOffer) Text(stringResource(R.string.offer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 r.recordedBy?.let { who ->
                                     val text = r.deviceName?.takeIf { it.isNotBlank() }?.let { d -> stringResource(R.string.record_by_device, who, d) } ?: stringResource(R.string.record_by, who)
@@ -324,7 +366,7 @@ fun ProductDetailScreen(
                                 }
                             }
                             Text(money(r.cents), style = MaterialTheme.typography.titleSmall)
-                            if (!selecting) {
+                            if (!selecting && !remote) {
                                 IconButton(onClick = { onEditRecord(product.id, r.id) }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_price)) }
                                 IconButton(onClick = { recordToDelete = r.id }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete_price)) }
                             }
@@ -337,6 +379,13 @@ fun ProductDetailScreen(
             TextButton(onClick = { mergeStep = MergeStep.Pick }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.merge_product)) }
             Column(Modifier.height(16.dp)) {}
         }
+
+        if (feedsDialog) ProductFeedsDialog(product.id, feedSetup, s.ownStoresByProduct, vm::setInFeed) { feedsDialog = false }
+
+        if (feedDialog) FeedPricesDialog(
+            snapshot = s, productId = product.id, onDismiss = { feedDialog = false },
+            onInclude = vm::setFeedIncluded, onUnlink = vm::unlinkFeed,
+        )
 
         when (val step = mergeStep) {
             null -> Unit

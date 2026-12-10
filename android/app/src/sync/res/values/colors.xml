@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Indigo instead of the offline build's teal, so the two builds differ on a home screen. -->
+    <color name="ic_launcher_background">#3730A3</color>
+</resources>

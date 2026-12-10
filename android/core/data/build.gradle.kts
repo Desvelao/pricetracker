@@ -24,7 +24,6 @@ ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
     api(project(":core:domain"))
-    api(project(":protocol"))
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

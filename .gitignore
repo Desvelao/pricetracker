@@ -30,3 +30,6 @@ Thumbs.db
 .claude/settings.local.json
 # Local backlog
 tasks.csv
+
+# Dev sync server files (make server-dev)
+server/data/

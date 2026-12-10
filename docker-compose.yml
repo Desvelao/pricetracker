@@ -17,19 +17,67 @@ services:
       - SIGNING_STORE_PASSWORD
       - SIGNING_KEY_ALIAS
       - SIGNING_KEY_PASSWORD
+      # synckit (the sync core) from its sibling checkout, for the sync flavour (composite build).
+      - SYNCKIT_DIR=/synckit
     volumes:
       - .:/repo
+      - ${SYNCKIT_DIR_HOST:-../synckit}:/synckit
       - gradle-cache:/gradle
   # Gradle for the sync server (same toolchain image as `dev`, JDK 17).
+  # The server build uses synckit from its sibling checkout (composite build), mounted at /synckit. Pass
+  # -Psynckit.android=false (the Makefile does) so synckit skips its Android module.
   server-dev:
     image: android-dev
     working_dir: /repo/server
     user: "${UID:-1000}:${GID:-1000}"
     environment:
       - HOME=/gradle
+      - SYNCKIT_DIR=/synckit
+      - TEST_JDBC_URL
+      - TEST_JDBC_USER
+      - TEST_JDBC_PASSWORD
     volumes:
       - .:/repo
+      - ${SYNCKIT_DIR_HOST:-../synckit}:/synckit
       - gradle-cache:/gradle
+  # Throwaway PostgreSQL for the server tests (make server-test): every test drops and recreates its schema, so it
+  # is never the real database. Only started by name.
+  test-db:
+    image: postgres:17-alpine
+    profiles: [test]
+    environment:
+      POSTGRES_DB: pricetracker_test
+      POSTGRES_USER: pricetracker
+      POSTGRES_PASSWORD: test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pricetracker -d pricetracker_test"]
+      interval: 2s
+      retries: 30
+  # Runs the server that `make server-dev` just built (server/build/install), for development: open sign-up, a dev
+  # secret, readable logs. It runs no Gradle. Published on ${PORT:-8080} so phones and emulators can reach it.
+  server-run:
+    image: android-dev
+    working_dir: /repo
+    user: "${UID:-1000}:${GID:-1000}"
+    depends_on:
+      db: { condition: service_healthy }
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      - .:/repo
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/pricetracker
+      DATABASE_USER: pricetracker
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      JWT_SECRET: dev-only-secret-change-me-dev-only-secret
+      PUBLIC_URL: http://localhost:${PORT:-8080}
+      PORT: "8080"
+      BLOB_DIR: /repo/server/data/blobs
+      REGISTRATION: open
+      LOG_FORMAT: text
+    command: server/build/install/pricetracker-server/bin/pricetracker-server
   # The sync server and its database: `docker compose up -d server`. Put your own HTTPS reverse proxy in front.
   db:
     image: postgres:17-alpine
@@ -43,23 +91,36 @@ services:
       test: ["CMD-SHELL", "pg_isready -U pricetracker"]
       interval: 5s
       retries: 10
+  # The sync server image (synckit-base + this app; `make image-server` builds synckit-base first) and its database:
+  # `make server-up`. Set JWT_SECRET (32+ characters) and PUBLIC_URL, and put your own HTTPS reverse proxy in front.
   server:
+    image: pricetracker-server
     build:
       context: .
       dockerfile: server/Dockerfile
+      args:
+        APP_VERSION_NAME: ${APP_VERSION_NAME:-dev}
+      additional_contexts:
+        synckit: ${SYNCKIT_DIR_HOST:-../synckit}
     depends_on:
       db: { condition: service_healthy }
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/pricetracker
       DATABASE_USER: pricetracker
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
-      OPEN_SIGN_UP: ${OPEN_SIGN_UP:-false}
+      JWT_SECRET: ${JWT_SECRET:-}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      REGISTRATION: ${REGISTRATION:-invite}
+      PUBLIC_FEEDS_ANONYMOUS: "false"
       TRUSTED_PROXY_HEADER: ${TRUSTED_PROXY_HEADER:-}
+    volumes:
+      - blobs:/data/blobs
     ports:
       - "127.0.0.1:8080:8080"     # bind to localhost; expose it through your HTTPS reverse proxy
     restart: unless-stopped
 volumes:
   pgdata:
+  blobs:
   # Shared with the brain-training and habit-tracker projects so downloaded Gradle/AGP/Compose artifacts are reused.
   gradle-cache:
     external: true

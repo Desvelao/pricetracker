@@ -63,10 +63,8 @@ android {
     buildTypes {
         // Opt-in dev build (make dev / install-dev): DEV_BUILD=true installs next to the real app with its own name and data.
         debug {
-            if (appParam("DEV_BUILD", "false").toBoolean()) {
-                applicationIdSuffix = ".dev"
-                resValue("string", "app_name", appParam("APP_NAME", "Price Tracker") + " Dev")
-            }
+            // Dev builds get a per-flavour id and name (see androidComponents below), so offline dev, sync dev and
+            // the real app can all be installed at once.
         }
         release {
             isMinifyEnabled = true
@@ -93,6 +91,20 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
+
+// DEV_BUILD=true (debug only): applicationId <APP_ID>.dev.<flavour> and the name "<APP_NAME> Dev <Flavour>".
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        if (appParam("DEV_BUILD", "false").toBoolean()) {
+            val flavour = variant.flavorName.orEmpty()
+            variant.applicationId.set(variant.applicationId.get() + ".dev." + flavour)
+            variant.resValues.put(
+                variant.makeResValueKey("string", "app_name"),
+                com.android.build.api.variant.ResValue(appParam("APP_NAME", "Price Tracker") + " Dev " + flavour.replaceFirstChar { it.uppercase() }),
+            )
+        }
+    }
+}
 
 // A release build without signing details would silently produce an unsigned artifact; refuse instead.
 gradle.taskGraph.whenReady {
@@ -128,9 +140,10 @@ dependencies {
     implementation(libs.mlkit.text)
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
-    // Sync client: only the `sync` flavour has WorkManager and talks to a server.
-    "syncImplementation"(libs.work.runtime)
-    "syncImplementation"(libs.datastore.preferences)
+    // The sync flavour only: synckit-android brings the network code, WorkManager and the INTERNET permission.
+    "syncImplementation"(libs.synckit.android)
+    "syncImplementation"(libs.work.runtime) // to cancel the old client's scheduled work
+    "syncImplementation"(libs.room.runtime) // synckit's adapters work on the app's Room database
     ksp(libs.hilt.compiler)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test)

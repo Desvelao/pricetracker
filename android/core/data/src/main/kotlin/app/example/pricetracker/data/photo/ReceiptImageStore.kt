@@ -15,8 +15,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The photo of a scanned receipt, kept only when the user turns on "Keep receipt photos" (off by default). One file per
- * purchase, `filesDir/receipts/<purchaseId>.jpg`, at most [MAX_SIDE] px so a printed total stays readable. These photos
- * never sync; a backup includes them unless the user leaves them out.
+ * purchase, `filesDir/receipts/<purchaseId>.jpg`, at most [MAX_SIDE] px so a printed total stays readable. They sync
+ * only in the `sync` flavour and only when the user turns on receipt photo sync there (the purchase attachment
+ * `receipt`); a backup includes them unless the user leaves them out.
  */
 @Singleton
 class ReceiptImageStore @Inject constructor(
@@ -66,6 +67,15 @@ class ReceiptImageStore @Inject constructor(
         if (!ImageFiles.writeUntrusted(bytes, target, MAX_SIDE, QUALITY, MAX_BYTES)) return@withContext false
         purchases.setPhotoStamp(purchaseId, time.nowMillis())
         true
+    }
+
+    /**
+     * Writes a photo downloaded by sync (untrusted, like a backup's) without touching the database: the caller sets the
+     * stamp together with its sync bookkeeping, so the row is not queued to be sent back.
+     */
+    suspend fun writeDownloaded(purchaseId: String, bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
+        val target = fileFor(purchaseId) ?: return@withContext false
+        ImageFiles.writeUntrusted(bytes, target, MAX_SIDE, QUALITY, MAX_BYTES)
     }
 
     /** Removes the file of a purchase that was deleted. */

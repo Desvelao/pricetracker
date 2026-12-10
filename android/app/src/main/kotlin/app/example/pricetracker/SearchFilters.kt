@@ -1,8 +1,10 @@
 package app.example.pricetracker
 
+import app.example.pricetracker.data.repo.ListEntry
 import app.example.pricetracker.domain.CurrentPrice
 import app.example.pricetracker.domain.PriceResolver
 import app.example.pricetracker.domain.Product
+import app.example.pricetracker.domain.PurchaseLineSummary
 import app.example.pricetracker.domain.PurchaseSummary
 import app.example.pricetracker.domain.Store
 import app.example.pricetracker.domain.TextSearch
@@ -62,22 +64,25 @@ data class ProductsFilters(
     val storeFilter: String? = null,
     val categoryFilter: String? = null,
     val tagFilter: String? = null,
+    /** Only products shared in this feed (sync build; an id of the user's own feed). */
+    val feedFilter: String? = null,
     val favouritesOnly: Boolean = false,
     /** About the price shown on the row: the headline one, or the chosen store's. */
     val price: PriceStatus = PriceStatus.ANY,
     val sort: ProductSort = ProductSort.NAME,
 ) {
     val isActive: Boolean
-        get() = query.isNotBlank() || storeFilter != null || categoryFilter != null || tagFilter != null || favouritesOnly || price != PriceStatus.ANY
+        get() = query.isNotBlank() || storeFilter != null || categoryFilter != null || tagFilter != null || feedFilter != null || favouritesOnly || price != PriceStatus.ANY
 }
 
 /** [rows] already show the chosen store's price when there is a store filter, and are kept only if priced there. */
-fun filterProducts(rows: List<ProductRow>, f: ProductsFilters, names: Comparator<String> = nameOrder()): List<ProductRow> {
+fun filterProducts(rows: List<ProductRow>, f: ProductsFilters, names: Comparator<String> = nameOrder(), inFeed: Set<String>? = null): List<ProductRow> {
     val found = rows.filter { r ->
         val p = r.product
         TextSearch.matches(f.query, p) &&
             (f.categoryFilter == null || p.category == f.categoryFilter) &&
             (f.tagFilter == null || f.tagFilter in p.tags) &&
+            (inFeed == null || p.id in inFeed) &&
             (!f.favouritesOnly || p.favourite) &&
             // With a store filter, "no price" means no price at that store, so it is the one case that keeps such rows.
             (f.storeFilter == null || f.price == PriceStatus.NONE || r.headline != null) &&
@@ -191,6 +196,39 @@ fun filterPurchases(purchases: List<PurchaseSummary>, storeId: String?, sort: Pu
     }
 }
 
+// ---- Lines of one purchase -------------------------------------------------------------------------------
+
+enum class PurchaseLineSort { NAME, AMOUNT, RECEIPT }
+
+data class PurchaseLineFilters(val query: String = "", val category: String? = null, val tag: String? = null) {
+    val isActive: Boolean get() = query.isNotBlank() || category != null || tag != null
+}
+
+/** A line of a purchase; [index] is its place in the purchase (receipt order), which quantity edits go by. */
+data class PurchaseLineRow(val index: Int, val line: PurchaseLineSummary, val product: Product?) {
+    /** The product's name, else the text printed on the receipt. */
+    val name: String get() = product?.name ?: line.label
+}
+
+/** Found by product name, brand or printed text. A line without a product only passes when no category or tag is chosen. */
+fun filterPurchaseLines(
+    rows: List<PurchaseLineRow>, f: PurchaseLineFilters, sort: PurchaseLineSort, names: Comparator<String> = nameOrder(),
+): List<PurchaseLineRow> {
+    val found = rows.filter { r ->
+        TextSearch.matches(f.query, listOf(r.name, r.product?.brand, r.line.label)) &&
+            (f.category == null || r.product?.category == f.category) &&
+            (f.tag == null || r.product?.tags.orEmpty().contains(f.tag))
+    }
+    val name = byName<PurchaseLineRow>(names) { it.name }
+    return found.sortedWith(
+        when (sort) {
+            PurchaseLineSort.NAME -> name.thenBy { it.index }
+            PurchaseLineSort.AMOUNT -> compareByDescending<PurchaseLineRow> { it.line.lineCents }.then(name)
+            PurchaseLineSort.RECEIPT -> compareBy { it.index }
+        },
+    )
+}
+
 // ---- Receipt names of a store ------------------------------------------------------------------------------
 
 data class AliasRow(val alias: ReceiptAlias, val product: Product)
@@ -204,3 +242,10 @@ fun storeAliasRows(aliases: List<ReceiptAlias>, products: Map<String, Product>, 
 /** Found by the receipt text or by the product's name or brand. */
 fun filterAliasRows(rows: List<AliasRow>, query: String): List<AliasRow> =
     rows.filter { TextSearch.matches(query, listOf(it.alias.key, it.product.name, it.product.brand)) }
+
+// ---- Shopping mode ---------------------------------------------------------------------------------------
+
+/** The entries of a shopping trip whose product matches [query] (name, brand, barcode). A blank query keeps all; order is kept. */
+fun filterShoppingEntries(entries: List<ListEntry>, query: String, productById: Map<String, Product>): List<ListEntry> =
+    if (query.isBlank()) entries
+    else entries.filter { e -> productById[e.item.productId]?.let { TextSearch.matches(query, it) } == true }
