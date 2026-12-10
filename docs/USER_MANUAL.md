@@ -267,6 +267,8 @@ Products, stores, prices (with who recorded them), tags, barcodes, shopping list
 and product photos. Your currency, stale-after days and what finishing a trip does by default follow your account to
 every phone; theme, language, sorting and grouping stay on each phone. On a new phone the account's settings win.
 
+<img src="screenshots/sync-scope.png" width="220" alt="What this phone syncs: a switch for each kind of data">
+
 **What this phone syncs** (Settings > Sync) has a switch for each kind of data: Products (with barcodes and tags),
 Stores (with receipt parsers), Shopping lists, Purchases, Product photos and Receipt photos. Prices sync while both
 Products and Stores are on, and list items need Products too. Switching one off only pauses it on this phone: your
@@ -279,6 +281,22 @@ household see the receipts of purchases shared there. Turning it off stops sendi
 the server stay there.
 
 If two people change the same thing, the **later edit wins**; if the times are equal, a delete wins. Deletions sync too.
+
+### Price feeds
+
+A **feed** publishes the prices you choose, read-only, to other people on the same server. Open
+**Settings > Sync > Price feeds**. You can keep several feeds, for example one per kind of product.
+
+<img src="screenshots/price-feed.png" width="220" alt="A price feed with who can see it and its products">
+
+* **New feed** creates one. Each feed has its own screen: choose **who can see it** (Off, Only people I add, or Everyone
+  on this server), share a store or **All my prices**, add products one by one, rename it or delete it.
+* **Feeds to follow** lists the feeds other people publish; switch one on to follow it. Prices from feeds you follow
+  show on matching products (same barcode, or linked) and count in list totals. They are read-only.
+* On **Products**, a feed mark shows the products you share in a feed, **Feed** filters by it, and the **Feeds** bulk
+  action adds or removes the selected products. A **Mine | Feeds** switch lets you browse the products of the feeds you follow.
+
+<img src="screenshots/products-feeds.png" width="220" alt="Products with feed marks and the Mine and Feeds switch">
 
 ### Privacy
 

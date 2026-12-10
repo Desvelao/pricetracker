@@ -33,7 +33,10 @@ merge tool, search, filters and bulk actions on lists and products, and optional
 4. **Never commit secrets:** `*.jks` and `keystore.properties` are git-ignored. Commit or push only
    when asked.
 5. **Changelog.** Every user-visible change adds a line under `[Unreleased]` in `CHANGELOG.md`. When a release is
-   tagged, its entries move to a `## [x.y.z] - date` heading and `[Unreleased]` starts empty. The release workflow
+   tagged, its entries move to a `## [x.y.z] - date` heading and `[Unreleased]` starts empty. Inside each of Added /
+   Changed / Fixed, group entries under `#### Both builds`, `#### Sync build` and `#### Sync server` (no "Sync build:"
+   prefixes); one build per entry, so split a change that touches several. A change or fix to a feature that is itself
+   still under `[Unreleased]` is folded into that feature's entry, not listed again. The release workflow
    builds on GitHub's runner, not in Docker; the Docker-only rule is about the user's host.
 6. **Data safety.** Any schema change needs a version bump and a real `Migration`. Never use destructive migration.
    The exported schema in `android/core/data/schemas/` is committed. (History was squashed to v1 on 2026-11-14.)

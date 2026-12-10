@@ -21,6 +21,11 @@ Taken with invented data.
 <td align="center"><img src="docs/screenshots/stores.png" width="200" alt="Stores"><br>Stores</td>
 <td align="center"><img src="docs/screenshots/sync-setup.png" width="200" alt="Sync setup in the sync build"><br>Sync setup (sync build)</td>
 </tr>
+<tr>
+<td align="center"><img src="docs/screenshots/price-feed.png" width="200" alt="A price feed with its visibility and products"><br>Price feed (sync build)</td>
+<td align="center"><img src="docs/screenshots/products-feeds.png" width="200" alt="Products with feed marks and the Mine and Feeds switch"><br>Feeds on Products (sync build)</td>
+<td align="center"><img src="docs/screenshots/sync-scope.png" width="200" alt="What this phone syncs"><br>What this phone syncs (sync build)</td>
+</tr>
 </table>
 
 ## Download
